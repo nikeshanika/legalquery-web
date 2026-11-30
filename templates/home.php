@@ -7,7 +7,8 @@
  * .link-card). No outside reference links (owner 2026-11-03).
  *
  * @var LegalQueryWeb\View $view
- * @var array{acts: int, state_acts: int, sections: int, schedules: int} $counts (sections, schedules: Central)
+ * @var array{acts: int, state_acts: int, states_only: int, ut_acts: int, sections: int, schedules: int} $counts
+ *   (sections, schedules: Central; state_acts = states_only + ut_acts)
  * @var list<array<string, mixed>> $latest
  * @var int $year_count
  * @var array{0?: string, 1?: string} $year_span oldest and newest year with a Central Act
@@ -39,10 +40,12 @@ $examples = ['Bharatiya Nyaya Sanhita', 'arbitration', 'companies', '37 of 2020'
   <dl class="stat-tiles home-stats">
     <div><dt><a href="<?= e(Url::actList(Jurisdiction::DEFAULT)) ?>">Central Government Acts</a></dt><dd><?= number_format($counts['acts']) ?></dd></div>
 <?php if ($several): ?>
-    <div><dt><a href="<?= e(Url::states()) ?>">State Government Acts</a></dt><dd><?= number_format($counts['state_acts']) ?></dd></div>
+    <div><dt><a href="<?= e(Url::states()) ?>#jur-states">State Government Acts</a></dt><dd><?= number_format($counts['states_only']) ?></dd></div>
+<?php endif; ?>
+<?php if ($counts['ut_acts'] > 0): ?>
+    <div><dt><a href="<?= e(Url::states()) ?>#jur-union-territories">Union Territories</a></dt><dd><?= number_format($counts['ut_acts']) ?></dd></div>
 <?php endif; ?>
     <div><dt><a href="<?= e(Url::years(Jurisdiction::DEFAULT)) ?>">Acts by year</a></dt><dd><?php if ($year_span): ?><?= e($year_span[0]) ?>–<?= e($year_span[1]) ?><span class="dd-note"><?= number_format($year_count) ?> years</span><?php else: ?><?= number_format($year_count) ?><?php endif; ?></dd></div>
-    <div><dt>Central sections</dt><dd><?= number_format($counts['sections']) ?></dd></div>
   </dl>
   <section class="home-panel">
     <h2>Recent Central Acts</h2>

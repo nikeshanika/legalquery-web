@@ -5,6 +5,7 @@
  *
  * @var LegalQueryWeb\View $view
  * @var string $heading
+ * @var string $crumb the breadcrumb's last item (the short name, e.g. "Central Acts")
  * @var list<array{0: string, 1: string}> $crumbs
  * @var list<array<string, mixed>> $acts
  * @var array<string, mixed> $pager
@@ -18,7 +19,7 @@ use LegalQueryWeb\Url;
 
 $action = Url::actList($jurisdiction, $year);
 ?>
-<?= $view->partial('crumbs', ['crumbs' => $crumbs, 'current' => $heading]) ?>
+<?= $view->partial('crumbs', ['crumbs' => $crumbs, 'current' => $crumb ?? $heading]) ?>
 <div class="page-head">
   <h1><?= e($heading) ?></h1>
 <?php if ($jurisdiction === LegalQueryWeb\Jurisdiction::DEFAULT): ?>

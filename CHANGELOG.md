@@ -85,6 +85,44 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## History
 
+### 2026-11-30 — List breadcrumbs keep the short name (owner)
+- The breadcrumb's last item had followed the new headings; it is back to the short name: "Central Acts",
+  "Andhra Pradesh Acts", "Andhra Pradesh Acts of 2020" … Only the `<h1>` says "Central Government Acts" /
+  "<State> Government Acts". `ActListController` passes `crumb`; `templates/act-list.php`.
+- Checks: `php -l`; `php tests/run.php`; curl: `/acts/central`, `/acts/andhra-pradesh/2020`.
+
+### 2026-11-30 — /acts/central heading: "Central Government Acts" (owner)
+- Only the full Central list (`/acts/central` and its `/page/N`) has the `<h1>` "Central Government Acts" (breadcrumb's
+  last item too); the year lists ("Central Acts of 2020"), the `<title>`, the menu and the rest keep "Central Acts".
+- Checks: `php -l`; `php tests/run.php`; curl: `/acts/central`, `/acts/central/page/2` (new heading), `/acts/central/2020`
+  (unchanged).
+
+### 2026-11-30 — State Act lists: heading "<State> Government Acts" (owner)
+- The `<h1>` (and the breadcrumb's last item) of every State's Act list now reads e.g. "Andhra Pradesh Government Acts",
+  "Andhra Pradesh Government Acts of 2020" (were "Andhra Pradesh Acts …"). Union Territories keep "Delhi Acts",
+  "Ladakh Acts" (most have no government of their own) and Central keeps "Central Acts"; the `<title>`, the menu and
+  `/states` are unchanged. `ActListController` (`$headName`).
+- Checks: `php -l`; `php tests/run.php`; curl: Andhra Pradesh list and its 2020 list, Karnataka, Odisha page 2 (new
+  heading), Delhi, Ladakh, Central (unchanged).
+
+### 2026-11-30 — Home boxes: Central, State, Union Territories, Acts by year (owner)
+- Order and names as the owner gave them: "Central Government Acts" (848), "State Government Acts" (5,582: the States
+  only, link `/states#jur-states`), "Union Territories" (1,003: the UTs only, link `/states#jur-union-territories`),
+  "Acts by year" (1836–2026). The two middle counts add up to the 6,585 State and UT Acts, so nothing is counted twice.
+  `HomeController` passes `states_only` and `ut_acts`.
+- Checks: `php -l`; `php tests/run.php`; browser and curl: the four boxes in that order with those counts; `/states` has
+  `id="jur-states"` and `id="jur-union-territories"`.
+
+### 2026-11-30 — Home boxes: "State and UT Acts", and "UT Acts" instead of "Central sections" (owner)
+- Second box renamed "State and UT Acts" (was "State Government Acts"; the owner had tried "States and Union
+  Territories Government Acts": too long, and most UTs have no government of their own). Same count (every State and UT,
+  6,585), link `/states`.
+- "Central sections" box replaced by "UT Acts": the Acts of the Union Territories alone (1,003, a part of the 6,585),
+  linking `/states#jur-union-territories`; shown only when a UT is exported. `HomeController` passes `ut_acts`
+  (`stateActs(true)`).
+- Checks: `php -l`; `php tests/run.php`; browser: home boxes "Central Government Acts 848 / State and UT Acts 6,585 /
+  Acts by year 1836–2026 / UT Acts 1,003"; `/states` has `id="jur-union-territories"`.
+
 ### 2026-11-30 — Home count boxes: the State-box hover (owner)
 - The linked count boxes (Central Government Acts, State Government Acts, Acts by year) now behave like the State boxes
   on `/states`: the whole box is clickable (the name's link stretched over it), and on hover or keyboard focus it lifts

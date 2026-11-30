@@ -75,6 +75,15 @@ final class ActListController extends Controller
 
         $name = Jurisdiction::name($jurisdiction);
         $title = $year === '' ? $name : "$name of $year";
+        // The page heading of a State's list says "Andhra Pradesh Government Acts" (owner, 2026-11-30); Union
+        // Territories (most have no government of their own) and Central keep "Delhi Acts", "Central Acts". The
+        // <title>, the breadcrumb and the menu keep the short name.
+        $headName = $jurisdiction !== Jurisdiction::DEFAULT && !Jurisdiction::isUnionTerritory($jurisdiction)
+            ? Jurisdiction::detail($jurisdiction) . ' Government Acts' : $name;
+        // The full Central list (/acts/central and its pages, not the year lists) says "Central Government Acts" (owner, 2026-11-30).
+        if ($jurisdiction === Jurisdiction::DEFAULT && $year === '') {
+            $headName = 'Central Government Acts';
+        }
         $crumbs = [['Home', Url::home()]];
         if ($jurisdiction !== Jurisdiction::DEFAULT) {
             $crumbs[] = ['States', Url::states()];
@@ -83,7 +92,9 @@ final class ActListController extends Controller
             $crumbs[] = [$name, Url::actList($jurisdiction)];
         }
         $this->view->page('act-list', [
-            'heading' => $title,
+            'heading' => $year === '' ? $headName : "$headName of $year",
+            // The breadcrumb's last item keeps the short name ("Central Acts", "Andhra Pradesh Acts"; owner, 2026-11-30).
+            'crumb' => $title,
             'crumbs' => $crumbs,
             'acts' => array_slice($acts, $pager['offset'], $pager['per_page']),
             'pager' => $pager,

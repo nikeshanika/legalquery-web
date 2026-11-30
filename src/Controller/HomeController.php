@@ -26,6 +26,9 @@ final class HomeController extends Controller
                 'acts' => count($acts),
                 // Every exported State / UT (manifest.json), for the State Acts card.
                 'state_acts' => $this->stateActs(),
+                // The home boxes split them (owner, 2026-11-30): States alone, then Union Territories alone.
+                'ut_acts' => $ut = $this->stateActs(true),
+                'states_only' => $this->stateActs() - $ut,
                 'sections' => (int) ($counts['sections'] ?? array_sum(array_column($acts, 'sections'))),
                 'schedules' => (int) ($counts['schedules'] ?? array_sum(array_column($acts, 'schedules'))),
             ],
@@ -45,11 +48,14 @@ final class HomeController extends Controller
         ]);
     }
 
-    private function stateActs(): int
+    /**
+     * Acts of every exported State and UT, or of the Union Territories only.
+     */
+    private function stateActs(bool $utOnly = false): int
     {
         $total = 0;
         foreach (array_keys($this->content->jurisdictions()) as $code) {
-            if ($code !== Jurisdiction::DEFAULT) {
+            if ($code !== Jurisdiction::DEFAULT && (!$utOnly || Jurisdiction::isUnionTerritory($code))) {
                 $total += (int) ($this->content->counts($code)['acts'] ?? 0);
             }
         }
