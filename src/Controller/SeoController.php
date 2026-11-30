@@ -69,6 +69,7 @@ final class SeoController extends Controller
             for ($n = 1, $last = (int) ceil(count($list) / $per); $n <= $last; $n++) {
                 $urls[] = Url::paged(Url::actList($code), $n);
             }
+            $urls[] = Url::years($code);
             foreach ($this->content->years($code) as $year => $count) {
                 for ($n = 1, $last = (int) ceil($count / $per); $n <= $last; $n++) {
                     $urls[] = Url::paged(Url::actList($code, (string) $year), $n);

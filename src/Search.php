@@ -80,6 +80,26 @@ final class Search
         return $found;
     }
 
+    /**
+     * Sections and schedules of every jurisdiction, each matched to the Act of ITS OWN jurisdiction: an Act slug is
+     * unique only within one jurisdiction (a Central Act copied under a State keeps its slug, e.g.
+     * bharatiya-nagarik-suraksha-sanhita-2023 under central and five States), so one slug map over all of them
+     * would give a Central section to a State's copy.
+     *
+     * @param array<string, array{rows: list<array{0: string, 1: string, 2: string, 3: string}>, acts: list<array<string, mixed>>}> $sets
+     *   jurisdiction code => its search.json rows and its Acts, in display order
+     *
+     * @return list<array{act: array<string, mixed>, slug: string, label: string, heading: string}>
+     */
+    public static function provisionsByJurisdiction(array $sets, string $query): array
+    {
+        $found = [];
+        foreach ($sets as $set) {
+            $found = [...$found, ...self::provisions($set['rows'], array_column($set['acts'], null, 'slug'), $query)];
+        }
+        return $found;
+    }
+
     private static function normalise(string $text): string
     {
         return implode(' ', self::words($text));

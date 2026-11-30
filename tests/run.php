@@ -82,6 +82,7 @@ check('search', route('/search/page/2'), 'SearchController::index {"page":"2"}')
 check('file', route('/files/' . str_repeat('ab', 32) . '/A2026-9.pdf'), 'FileController::pdf {"name":"A2026-9.pdf","sha":"' . str_repeat('ab', 32) . '"}');
 check('category', route('/rules'), 'CategoryController::index {"category":"rules"}');
 check('states', route('/states'), 'StatesController::index []');
+check('years page', route('/acts/central/years'), 'ActListController::years {"jurisdiction":"central"}');
 check('policy page', route('/privacy-policy'), 'PageController::show {"page":"privacy-policy"}');
 check('policy pages have their text', array_filter(array_keys(LegalQueryWeb\Controller\PageController::PAGES), static fn(string $p): bool => !is_file(dirname(__DIR__) . "/pages/$p.html")), []);
 check('category page', route('/notifications/page/2'), 'CategoryController::index {"category":"notifications","page":"2"}');
@@ -108,6 +109,7 @@ check('paged 3', Url::paged('/acts/central', 3, ['search' => 'tax']), '/acts/cen
 check('paged drops empty', Url::paged('/acts/central', 2, ['search' => '']), '/acts/central/page/2');
 check('category url', Url::category('rules'), '/rules');
 check('states url', Url::states(), '/states');
+check('years url', Url::years('central'), '/acts/central/years');
 check('policy page url', Url::page('legal-disclaimer'), '/legal-disclaimer');
 check('no refund policy page', route('/refund-policy'), null);
 check('robots.txt keeps crawlers off PDFs', (static function (): array {
@@ -120,6 +122,7 @@ check('file url download', Url::file(['sha256' => 'ff', 'filename' => 'x'], true
 check('act list url', [Url::actList('central'), Url::actList('central', '2020')], ['/acts/central', '/acts/central/2020']);
 check('act url', Url::act('central', 'x', 'rules'), '/acts/central/x/rules');
 check('jurisdictions', [Jurisdiction::codes(), Jurisdiction::name('central'), Jurisdiction::exists('../x')], [['central'], 'Central Acts', false]);
+check('state badge codes', [Jurisdiction::abbr('jammu-and-kashmir'), Jurisdiction::abbr('telangana'), Jurisdiction::abbr('new-state-of-india')], ['JK', 'TG', 'NSI']);
 Jurisdiction::register(['central' => 'CENTRAL', 'kerala' => 'Kerala', 'andaman-and-nicobar-islands' => 'Andaman and Nicobar Islands', '../x' => 'Bad']);
 check('registered jurisdictions', [Jurisdiction::codes(), Jurisdiction::name('central'), Jurisdiction::name('kerala'), Jurisdiction::detail('andaman-and-nicobar-islands'), Jurisdiction::exists('../x')],
     [['central', 'kerala', 'andaman-and-nicobar-islands'], 'Central Acts', 'Kerala Acts', 'Andaman and Nicobar Islands', false]);
@@ -163,6 +166,13 @@ check('empty query returns all', count(Search::acts($acts, '  ')), 3);
 $rows = [['companies-act-2013', 'section-2', 'Section 2', 'Definitions.'], ['gone', 'section-1', 'Section 1', 'Definitions']];
 $bySlug = ['companies-act-2013' => ['slug' => 'companies-act-2013', 'title' => 'The Companies Act, 2013']];
 check('provision search', array_column(Search::provisions($rows, $bySlug, 'definitions'), 'slug'), ['section-2']);
+// The same Act slug under central and a State (a Central Act copied under the State): a Central section stays Central.
+$bnss = static fn(string $j): array => ['slug' => 'bnss-2023', 'title' => 'BNSS', 'jurisdiction' => $j];
+$hits = Search::provisionsByJurisdiction([
+    'central' => ['rows' => [['bnss-2023', 'section-4', 'Section 4', 'Trial of offences under Bharatiya Nyaya Sanhita']], 'acts' => [$bnss('central')]],
+    'uttarakhand' => ['rows' => [], 'acts' => [$bnss('uttarakhand')]],
+], 'nyaya sanhita');
+check('section keeps its own jurisdiction', array_map(static fn(array $h): string => $h['act']['jurisdiction'] . ':' . $h['slug'], $hits), ['central:section-4']);
 
 // ---- content ----
 $content = new Content(__DIR__ . '/fixtures/content');

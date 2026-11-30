@@ -142,6 +142,9 @@
   // else the AI translation in it. A saved language this page has no PDF in is kept for the next page; this page
   // then shows its first PDF (English).
   const LANG_KEY = 'lq-lang';
+  // Owner, 2026-11-28: the menu shows English and cannot be changed for now (a saved choice is ignored). Set to false
+  // to let readers pick a language again.
+  const LANG_LOCKED = true;
   const picker = document.querySelector('select[data-lang-pick]');
   const pdfBox = document.querySelector('[data-act-pdf]');
   // Download page of a PDF (Act PDF, or rule / notification … since 2026-11-26): this PDF's language is on the page,
@@ -163,7 +166,7 @@
     pdfLinks.forEach((a) => { a.hidden = a !== pick; });
   };
   if (picker) {
-    const saved = readLang();
+    const saved = LANG_LOCKED ? 'en' : readLang();
     let start = saved;
     const here = pdfPage ? servesLangs(pdfPage.dataset.pdfLang) : [];
     if (!pdfLinks.length && !pdfPage) {
@@ -179,9 +182,16 @@
       if (pdfPage) start = here.includes(saved) ? saved : here[0];
       else if (!pdfFor(saved)) start = servesLangs(pdfLinks[0].dataset.lang)[0];
     }
+    // Locked (owner, 2026-11-28): the header says English on every page, also on the download page of a Hindi or
+    // State-language PDF; only that page's own PDF changes (its "Other PDFs" links), never the header.
+    if (LANG_LOCKED) {
+      if (!picker.querySelector('option[value="en"]')) picker.prepend(new Option('English', 'en'));
+      start = 'en';
+    }
     const option = picker.querySelector(`option[value="${start}"]`);
     if (option) picker.value = start;
     if (pdfBox && pdfLinks.length) showPdf(pdfFor(picker.value) || pdfLinks[0]);
+    picker.disabled = LANG_LOCKED;
     picker.closest('.lang-pick').hidden = false;
     picker.addEventListener('change', () => {
       try { localStorage.setItem(LANG_KEY, picker.value); } catch (e) { /* private window: this page only */ }
@@ -198,4 +208,38 @@
   document.querySelectorAll('select[data-autosubmit]').forEach((select) => {
     select.addEventListener('change', () => select.form.submit());
   });
+
+  // /states: filter the State/UT boxes by name and by group (All / States / Union Territories).
+  const jurTools = document.querySelector('[data-jur-tools]');
+  if (jurTools) {
+    const find = jurTools.querySelector('[data-jur-find]');
+    const tabs = [...jurTools.querySelectorAll('[data-jur-show]')];
+    const groups = [...document.querySelectorAll('[data-jur-group]')];
+    const none = document.querySelector('[data-jur-none]');
+    let show = 'all';
+    const apply = () => {
+      const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let total = 0;
+      groups.forEach((group) => {
+        let shown = 0;
+        if (show === 'all' || show === group.dataset.jurGroup) {
+          group.querySelectorAll('[data-jur-name]').forEach((item) => {
+            const hit = words.every((word) => item.dataset.jurName.includes(word));
+            item.hidden = !hit;
+            if (hit) shown++;
+          });
+        }
+        group.hidden = shown === 0;
+        total += shown;
+      });
+      none.hidden = total > 0;
+    };
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+      show = tab.dataset.jurShow;
+      tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+      apply();
+    }));
+    find.addEventListener('input', apply);
+    jurTools.hidden = false;
+  }
 })();

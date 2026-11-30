@@ -22,17 +22,17 @@ final class SearchController extends Controller
 
         $results = [];
         if ($q !== '') {
-            $acts = $rows = [];
+            $acts = $sets = [];
             foreach (Jurisdiction::codes() as $code) {
-                $acts = [...$acts, ...$this->content->acts($code)];
-                $rows = [...$rows, ...$this->content->searchRows($code)];
+                $own = $this->content->acts($code);
+                $acts = [...$acts, ...$own];
+                $sets[$code] = ['rows' => $this->content->searchRows($code), 'acts' => $own];
             }
             foreach (Search::acts($acts, $q) as $act) {
                 $results[] = ['type' => 'act', 'act' => $act];
             }
-            // Act slugs are unique across jurisdictions (content/slugs.json).
-            $bySlug = array_column($acts, null, 'slug');
-            foreach (Search::provisions($rows, $bySlug, $q) as $hit) {
+            // A section belongs to the Act of its own jurisdiction: Act slugs are unique only within one.
+            foreach (Search::provisionsByJurisdiction($sets, $q) as $hit) {
                 $results[] = ['type' => 'provision'] + $hit;
             }
         }

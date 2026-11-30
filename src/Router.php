@@ -46,6 +46,7 @@ final class Router
             ['#^/files/(?<sha>[0-9a-f]{64})/(?<name>[A-Za-z0-9._-]{1,120})$#', [FileController::class, 'pdf']],
             ['#^/(?<category>' . self::TABS . ')' . self::PAGE . '$#', [CategoryController::class, 'index']],
             ['#^' . $list . '/(?<name>[a-z0-9]+(?:-[a-z0-9]+)*)\.pdf$#', [FileController::class, 'actPdf']],
+            ['#^' . $list . '/years$#', [ActListController::class, 'years']],
             ['#^' . $list . self::PAGE . '$#', [ActListController::class, 'index']],
             ['#^' . $list . '/(?<year>\d{4})' . self::PAGE . '$#', [ActListController::class, 'index']],
             ['#^' . $act . self::PAGE . '$#', [ActController::class, 'sections']],

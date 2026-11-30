@@ -37,6 +37,21 @@ final class Jurisdiction
         'puducherry',
     ];
 
+    /**
+     * Two-letter codes of the States and UTs (ISO 3166-2:IN, as revised in 2023: CG, OD, TG, UK), shown in the badge of
+     * each State box on /states and the home page (owner, 2026-11-28). A State not listed gets its initials.
+     */
+    private const ABBR = [
+        'andaman-and-nicobar-islands' => 'AN', 'andhra-pradesh' => 'AP', 'arunachal-pradesh' => 'AR', 'assam' => 'AS',
+        'bihar' => 'BR', 'chandigarh' => 'CH', 'chhattisgarh' => 'CG', 'dadra-and-nagar-haveli-and-daman-and-diu' => 'DH',
+        'delhi' => 'DL', 'goa' => 'GA', 'gujarat' => 'GJ', 'haryana' => 'HR', 'himachal-pradesh' => 'HP',
+        'jammu-and-kashmir' => 'JK', 'jharkhand' => 'JH', 'karnataka' => 'KA', 'kerala' => 'KL', 'ladakh' => 'LA',
+        'lakshadweep' => 'LD', 'madhya-pradesh' => 'MP', 'maharashtra' => 'MH', 'manipur' => 'MN', 'meghalaya' => 'ML',
+        'mizoram' => 'MZ', 'nagaland' => 'NL', 'odisha' => 'OD', 'puducherry' => 'PY', 'punjab' => 'PB',
+        'rajasthan' => 'RJ', 'sikkim' => 'SK', 'tamil-nadu' => 'TN', 'telangana' => 'TG', 'tripura' => 'TR',
+        'uttar-pradesh' => 'UP', 'uttarakhand' => 'UK', 'west-bengal' => 'WB',
+    ];
+
     /** @var array<string, array{0: string, 1: string}> Exported States/UTs (register()). */
     private static array $more = [];
 
@@ -96,6 +111,18 @@ final class Jurisdiction
     public static function detail(string $code): string
     {
         return (self::ALL + self::$more)[$code][1] ?? throw new \InvalidArgumentException("Unknown jurisdiction $code");
+    }
+
+    /**
+     * "JK", "KA": the State's two-letter code for its badge; initials of the code's words for one not in ABBR.
+     */
+    public static function abbr(string $code): string
+    {
+        if (isset(self::ABBR[$code])) {
+            return self::ABBR[$code];
+        }
+        $words = array_filter(explode('-', $code), static fn(string $w): bool => !in_array($w, ['and', 'of', 'the'], true));
+        return strtoupper(substr(implode('', array_map(static fn(string $w): string => $w[0], $words)), 0, 3)) ?: '?';
     }
 
     /**

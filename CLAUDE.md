@@ -43,7 +43,8 @@ Not to be confused with `/Users/user/Nikesh/legalquery` (the Drupal site on port
 4. PDFs are served by checksum only (`/files/{sha256}/{name}.pdf`); the name part is never a path.
 5. Look: design "L" (owner approved 2026-11-25): the plain reference-site design "W" (white page, thin grey
    rules, blue links, serif headings, system fonts, no decoration) with a navy header and footer (#1b2a41), a
-   gold rule (#c2a460) and the gold laurel logo (`public/assets/img/logo.svg`). Content follows India Code (indiacode.gov.in). The site is separate: no links to legalquery.in pages (menu, footer, "Ask a lawyer",
+   gold rule (#c2a460) and the gold laurel logo (`public/assets/img/logo.svg`). Since 2026-11-28 (owner) the design
+   may change freely (boxes, colour, rounded corners …); only Wikipedia's fonts and link style must stay. Content follows India Code (indiacode.gov.in). The site is separate: no links to legalquery.in pages (menu, footer, "Ask a lawyer",
    Login). Name the source ("India Code, Government of India") **as plain text, in the footer disclaimer only**: the name
    "India Code" nowhere else in the site's own text (owner, 2026-11-26); no government emblem or India Code logo. **No India Code URL anywhere** (pages, JSON-LD, content; owner 2026-11-03).
    No QR codes (owner, 2026-11-02).

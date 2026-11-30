@@ -24,6 +24,14 @@ final class Url
     }
 
     /**
+     * Every year with Acts of one jurisdiction, e.g. /acts/central/years (owner, 2026-11-30).
+     */
+    public static function years(string $jurisdiction): string
+    {
+        return self::actList($jurisdiction) . '/years';
+    }
+
+    /**
      * The States and Union Territories whose Acts are on the site.
      */
     public static function states(): string

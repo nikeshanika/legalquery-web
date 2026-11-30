@@ -12,10 +12,42 @@ use LegalQueryWeb\Search;
 use LegalQueryWeb\Url;
 
 /**
- * /acts/{jurisdiction}[/{year}][/page/N][?search=...]: paged list of Acts (/acts/central ...).
+ * /acts/{jurisdiction}[/{year}][/page/N][?search=...]: paged list of Acts (/acts/central ...), and
+ * /acts/{jurisdiction}/years: every year with its number of Acts, by decade (owner, 2026-11-30).
  */
 final class ActListController extends Controller
 {
+    public function years(string $jurisdiction): void
+    {
+        $years = $this->content->years($jurisdiction);
+        if (!$years) {
+            throw new HttpError(404);
+        }
+        $decades = [];
+        foreach ($years as $year => $count) {
+            $decades[intdiv((int) $year, 10) * 10 . 's'][(string) $year] = $count;
+        }
+        $name = Jurisdiction::name($jurisdiction);
+        $crumbs = [['Home', Url::home()]];
+        if ($jurisdiction !== Jurisdiction::DEFAULT) {
+            $crumbs[] = ['States', Url::states()];
+        }
+        $crumbs[] = [$name, Url::actList($jurisdiction)];
+        $this->view->page('years', [
+            'heading' => "$name by year",
+            'crumbs' => $crumbs,
+            'jurisdiction' => $jurisdiction,
+            'decades' => $decades,
+            'total' => array_sum($years),
+        ], [
+            'nav' => self::nav($jurisdiction),
+            'title' => "$name by year",
+            'description' => "$name of India by year of enactment: " . count($years) . ' years, from '
+                . array_key_last($years) . ' to ' . array_key_first($years) . ', with full text and official PDFs.',
+            'canonical' => Url::years($jurisdiction),
+        ]);
+    }
+
     public function index(string $jurisdiction, string $year = '', string $page = ''): void
     {
         $search = $this->queryString('search');

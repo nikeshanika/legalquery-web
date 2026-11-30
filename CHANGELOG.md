@@ -16,6 +16,8 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## Owner decisions
 
+- 2026-11-28 — Design can change freely; only Wikipedia's fonts (serif headings, sans body) and its link style (blue
+  links, underline on hover) stay. Replaces the strict "W"/"L" look (no decoration) for new work (owner).
 - 2026-11-25 — Design "L" is the final look: design "W" with a navy header and footer, a gold rule and a gold laurel logo.
 - 2026-11-25 — New look, design "W" from the design canvas: plain reference-site style (white, grey rules, blue
   links, serif headings, system fonts, no decoration). Replaces "only colours from legalquery.in" (owner).
@@ -82,6 +84,211 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   PDF thumbnails, State Acts when the scraper has them.
 
 ## History
+
+### 2026-11-30 — Home count boxes: the State-box hover (owner)
+- The linked count boxes (Central Government Acts, State Government Acts, Acts by year) now behave like the State boxes
+  on `/states`: the whole box is clickable (the name's link stretched over it), and on hover or keyboard focus it lifts
+  1px with a soft shadow and the name is underlined. "Central sections" has no link and no hover. `site.css?v=83`.
+- Checks: `php tests/run.php`; browser: hover styles on a linked box, none on "Central sections"; a click on the box's
+  empty area opens its page.
+
+### 2026-11-30 — Home: 5 recent Acts, count boxes as tall as the list (owner)
+- "Recent Central Acts" lists 5 Acts (was 6); the 2 × 2 count boxes now grow to the list's height (`.home-top`
+  `align-items:stretch`), so the two columns always end together whatever the length of the newest titles.
+  `HomeController` (`latest`: 5), `site.css?v=82`.
+- Checks: `php tests/run.php`; browser at 1024 px: list 557px, boxes 4 × 271px (557px block); 768 px and 375 px: boxes
+  above the list at their own height (190px / 131px), no horizontal scroll.
+
+### 2026-11-30 — PDF page: "Other PDFs of this Act" line larger (owner)
+- `.pdf-check-others` now 18px (was the 16px body size), so the line and its Hindi/Bengali (AI) links read more easily.
+  `site.css?v=81`.
+- Checks: browser `/pdf?j=central&a=kerala-alteration-of-name-act-2026`: line and links 18px.
+
+### 2026-11-30 — Years page: even figures in years and decades (owner)
+- "1830s", "2026" … were set in the serif font; on Macs that falls back to Georgia, whose figures are old-style (uneven
+  heights). Decade headings now sans 20px semibold, text colour; the year in each box sans 21px medium, link blue; both
+  with lining, tabular figures. The "<n> Acts" line is unchanged; the decade's "64 Acts" note stays normal weight. `site.css?v=80`.
+- Checks: `php tests/run.php`; browser: `/acts/central/years` at desktop and 375 px.
+
+### 2026-11-30 — Home: "Years 164" box shown as "Acts by year" (owner)
+- The box now reads "Acts by year" (link to `/acts/central/years`) with the span of years, "1836–2026", and "164 years"
+  small under it (was "Years" and "164"). `HomeController` passes `year_span`; `.dd-note`; `site.css?v=78`.
+- Checks: `php -l`; `php tests/run.php`; browser: home at desktop and 375 px.
+
+### 2026-11-30 — Home: "Browse by State" removed (owner)
+- The "Browse by State" boxes (top 10 States, "All N States and Union Territories →") are gone from the home page, with
+  their fallback "What each Act page has"; the "State Government Acts" box still links `/states`. `HomeController` no
+  longer builds the State list (`states()`, `STATES_SHOWN` removed). `/states` is unchanged.
+- Checks: `php -l`; `php tests/run.php`; browser: home at desktop and 375 px.
+
+### 2026-11-30 — Years page: the home boxes' fonts (owner)
+- Year boxes use the same type as the home page's count boxes: the year in the serif heading font, 22px, normal weight,
+  link blue (18px on phones); the number of Acts in the sans font, 20px, semibold, text colour (17px on phones), with
+  "Acts" small beside it. `site.css?v=77`.
+- Checks: `php tests/run.php`; browser: computed fonts of the home box name/number and the year name/number match
+  (serif 22px 400 link blue; sans 20px 600); 375 px, no horizontal scroll.
+
+### 2026-11-30 — Years page in the State-box style (owner)
+- Each year on `/acts/<j>/years` is now a box like the State boxes: centred, the year (serif, link), then "<n> Acts";
+  same grid as the home page's boxes (4–5 per row on laptops), 3 per row on phones. `templates/years.php`
+  (`.year-grid`), `site.css?v=74`.
+- Checks: `php tests/run.php`; browser at desktop and 375 px, no horizontal scroll.
+
+### 2026-11-30 — Years page; taller home count tiles (owner)
+- New page `/acts/central/years` (any jurisdiction: `/acts/<j>/years`; new permanent URL, owner's request): every year
+  with Acts and its count, newest first, grouped by decade ("2020s 64 Acts"), each year linking `/acts/<j>/<year>`.
+  Breadcrumb Home › Central Acts › By year; canonical to itself; in the sitemap (one per jurisdiction).
+  `ActListController::years()`, `templates/years.php`, `Url::years()`, route before the Act list routes (no Act slug is
+  "years"), `docs/URLS.md`. The home page's "Years" box links it (was `/acts/central`).
+- Home count tiles at least 190px tall (130px on phones). `site.css?v=72` (`.year-decade`).
+- Checks: `php -l`; `php tests/run.php` → 213 checks passed (new: years route and URL); curl: `/acts/central/years` and
+  `/acts/karnataka/years` 200, trailing slash 301, `/acts/nope/years` 404, sitemap lists the years pages; browser: home
+  "Years" click opens the page (164 years, 2020s first), desktop and 375 px, no horizontal scroll.
+
+### 2026-11-30 — Home count tiles in the State-box style (owner's screenshot of /states)
+- Like the State boxes: white, centred, the name first in the serif heading font (links stay Wikipedia blue, normal
+  weight), the count smaller under it (20px; 17px on phones; name 22px / 18px). `site.css?v=71`.
+- Checks: `php tests/run.php`; browser at desktop and 375 px, no horizontal scroll.
+
+### 2026-11-30 — Home count tiles: 2 × 2, bigger names, smaller counts (owner)
+- Labels "Central Government Acts" and "State Government Acts" (were "Central Acts", "State Acts"); first row those
+  two, second row "Years" and "Central sections". Names 20px (16.5px on phones), counts 28px (22px on phones; were 44
+  and 30). The tiles keep their own height (no longer stretched to the "Recent Central Acts" box), 2 × 2 at every width.
+  `site.css?v=70`.
+- Checks: `php tests/run.php`; browser at desktop and 375 px, no horizontal scroll.
+
+### 2026-11-30 — Home: big count tiles left, Recent Central Acts right, no years box (owner)
+- The "Central Acts by year" box is gone; the "Years" tile now links the Central Acts list (its year filter;
+  `/acts/central`). "Archive updated <date>" moved under "Recent Central Acts".
+- The four count tiles (Central Acts, State Acts, Central sections, Years) are bigger (numbers 44px, labels 16px,
+  12px corners) and sit left of "Recent Central Acts", both columns equally tall: on laptops the tiles one under the
+  other with label left and number right; below 900px a 2 × 2 block above the list (numbers 30px on phones).
+  `templates/home.php` (`.home-top`, `.home-stats`), `HomeController` no longer passes `years`; `site.css?v=69`.
+- Checks: `php -l`; `php tests/run.php`; browser at desktop (tiles 4 × 145px beside the 622px list), 768 px and 375 px
+  (2 × 2, no horizontal scroll).
+
+### 2026-11-28 — The 14 AI translations with "India Code" in their PDF text staged too (owner)
+- Owner's decision: add them. 12 carry the source page footer/watermark "India Code" (6, 7 DPDP gu/kn; 90–98 Senior
+  Citizens Act; 100 RTI mr); 2782 (Indian Antarctic Act, hi) and 3053 (State of Nagaland Act, bn) mention it in a
+  translator's note. None has an India Code URL (checked with `pdftotext`). These are AI translation PDFs, not the
+  site's own text; CLAUDE.md's rule (the name only in the footer, no India Code URL) is about the site's text.
+- `../translation-ledger`: new `reopen` (blocked → received, reason kept in `events`) and `stage --allow-india-code`
+  (recorded as `india_code_text_allowed`). After `reopen` + `match` all 14 passed the other rules (Central Acts, no
+  official Hindi PDF) and were staged: PDF in `translations/`, JSON in `../translation-ledger/text/`.
+- Now 531 staged (bn 386, hi 97, mr 8, gu 7, kn 7, ml 6, or 6, pa 6, ta 4, te 4); ledger: 0 matched, 1,031 unmatched,
+  787 blocked (747 State/UT scope review, 40 official Hindi), 0 live.
+- Checks: all 531 Act pages list their `{lang}-ai` button, `/pdf?…&v={lang}-ai` → 200 with the AI notice, PDF SHA-256 =
+  the ledger's, text JSON present; `./dev.sh load` → 14 loaded, 517 unchanged, 535 chunks written, 0 deleted;
+  `php tests/run.php` → 211 passed. 65 new Finder `.DS_Store` files in `translations/` removed again. Not committed.
+
+### 2026-11-28 — PDF download page: the header language stays English (owner)
+- With the menu locked (`LANG_LOCKED`), the download page of a Hindi or State-language PDF showed that PDF's language in
+  the header (disabled). Now the header says English on every page; only the page's own PDF changes (its language row
+  and the "Other PDFs" links). If the page's options lack English it is added back. `site.js?v=29`.
+- Checks: `node --check`; `php tests/run.php`; browser: Indian Contract Act Hindi PDF page (header English, Language row
+  हिन्दी), a Karnataka Kannada PDF page (header English, Language ಕನ್ನಡ), the English PDF page; no console errors.
+
+### 2026-11-28 — Inner pages in the home / States style, step 1: corners and buttons (owner approved the mockup)
+- CSS only (`site.css?v=66`), no HTML or URL change; links and fonts unchanged:
+  - buttons and inputs: 8px corners (were 2px); every primary button navy like the home search (was link blue):
+    search page, 404 page, the PDF page's "Open PDF"; the Act list filter's "Apply" navy too;
+  - Act list filter bar and the category sidebar (`/rules` …): 12px rounded box with a light border;
+  - pager: round buttons, the current page navy;
+  - the Act box (infobox) and the Act Details table: white 12px rounded box, light grey title / label cells, thin row
+    rules; Act list (`.wikitable`) and tab document tables (`.doctable`): one rounded box, light head row, row rules
+    only (no column rules);
+  - PDF download page: rounded card, info table, AI note and wrong-answer box; the Act page's PDF button and the header
+    language menu slightly rounded.
+- Checks: `php tests/run.php`; browser at desktop: Central Acts list, Act Sections (pager), Act Details, Rules tab, PDF
+  page, search; at 375 px: Central Acts list and Rules tab, no horizontal scroll.
+
+### 2026-11-28 — Sections and schedules: an arrow instead of [show] / [hide] (owner)
+- The open/close mark at the right of every section and schedule row (Sections, Schedules tabs) is now a down arrow
+  when closed and an up arrow when open (CSS only: `.chev`), with a light round hover, always at the right end of the row (also on phones, where the title wraps under the
+  label); was the text "[show]" / "[hide]".
+  `site.css?v=63`.
+- Checks: `php tests/run.php`; browser: Sections tab (closed and open rows) at desktop and 375 px, Schedules tab.
+
+### 2026-11-28 — Header language menu: English, cannot be changed (owner)
+- `site.js` (`LANG_LOCKED = true`): the header's Language menu shows English and is disabled; a language saved earlier
+  in the browser is ignored. So an Act page links its English PDF (else its first PDF), as before for English
+  readers; the other PDFs stay reachable from the download page's "Other PDFs" links. On the download page of a
+  non-English PDF the menu shows that PDF's language, disabled. `LANG_LOCKED = false` brings the choice back.
+  `site.js?v=28`, `site.css?v=61` (`.lang-pick select:disabled`).
+- Checks: `node --check`; `php tests/run.php`; browser: home, an Act page with English and Hindi PDFs (menu English,
+  disabled, the English PDF link shown) and the Hindi PDF's download page.
+
+### 2026-11-28 — Home: "Try:" row spacing, bigger count tiles (owner)
+- The "Try:" row under the search box had no top margin (`.home-hero > p` set `margin:0 0 18px` and beat
+  `.hero-try`), so the example buttons touched the search box and left extra space below. Now 16px above, none below;
+  buttons a little smaller (13.5px).
+- Home count tiles (Central Acts, State Acts, Central sections, Years) bigger: numbers 34px (26px on phones), labels
+  15px, more padding (`.home-hero ~ .stat-tiles`; the /states tiles unchanged). `site.css?v=60`.
+- Checks: `php tests/run.php`; browser at desktop and 375 px.
+
+### 2026-11-28 — Search: sections were shown under a State's copy of a Central Act (owner's question)
+- Owner asked why "Bharatiya Nyaya Sanhita" gives 4 results: 2 Acts (the Central Act; Manipur's India Code record
+  "The Bharatiya Nyaya Sanhita, 2023 (Draft stage of translated version)") and 2 BNSS sections whose headings name the
+  BNS (Sections 4 and 220). Those two said "Uttarakhand" and linked `/acts/uttarakhand/bharatiya-nagarik-suraksha-sanhita-2023`
+  (no such section there): `SearchController` keyed every Act by slug across all jurisdictions ("slugs are unique
+  across jurisdictions", wrong: unique within one, docs/CONTENT.md), so the last copy of
+  `bharatiya-nagarik-suraksha-sanhita-2023` (central, Andaman, Chandigarh, Goa, Haryana, Uttarakhand) won.
+- Fix: `Search::provisionsByJurisdiction()` matches each jurisdiction's search.json rows to its own Acts; the controller
+  uses it. Any Central Act copied under a State was affected the same way.
+- Checks: `php tests/run.php` (new check: a Central section keeps its jurisdiction); `/search?q=Bharatiya+Nyaya+Sanhita`:
+  Sections 4 and 220 now say Central and link to `/acts/central/bharatiya-nagarik-suraksha-sanhita-2023#section-4` and `/page/11#section-220`.
+
+### 2026-11-28 — Home boxes: centred, no rule, no State code (owner)
+- "Browse by category" and "Browse by State" on the home page: name and count centred, the rule between them removed
+  (`.home-sec .link-card`, `.home-sec .lc-stats`), and the State code badge taken out of the home State boxes
+  (`templates/home.php`). `/states` keeps its badges. `site.css?v=59`.
+- Checks: `php tests/run.php`; browser at desktop and 375 px.
+
+### 2026-11-28 — State boxes: centred, with the State's code in a badge (owner's sample card)
+- Owner showed a card (picture, then name and counts, centred) and asked for the same without a picture, the State
+  code in its place. The State boxes on `/states` and on the home page's "Browse by State" are now centred: a rounded
+  badge with the two-letter code ("JK", "KA" …), then the name, then the counts one under the other (`.state-card`,
+  `.lc-badge`, `.state-grid`; two boxes per row on phones; `site.css?v=58`).
+- Codes: `Jurisdiction::abbr()` with ISO 3166-2:IN codes as revised in 2023 (Odisha OD, Telangana TG, Uttarakhand UK,
+  Chhattisgarh CG, DNH and DD "DH"); a State not in the list gets its initials. The category boxes are unchanged.
+- Checks: `php -l`; `php tests/run.php` (new check: badge codes); browser: `/states` at desktop and 375 px (30 badges,
+  no horizontal scroll), home "Browse by State" at desktop.
+
+### 2026-11-28 — Home: the two boxes had no inner spacing (owner's screenshot)
+- "Recent Central Acts" and "Central Acts by year" used the class `.panel`; the later rule `.panel { padding:0; }` (for
+  the Act pages' card panels) cancelled their padding, so headings, list and year buttons touched the box edge.
+  The home boxes now have their own class `.home-panel` (`templates/home.php`, `site.css?v=57`); the Act pages' panels
+  are unchanged (padding 0).
+- Checks: `php tests/run.php`; browser at desktop and 375 px: home boxes padding 16px 20px 18px, no horizontal scroll;
+  Act page `section.card.panel` padding still 0.
+
+### 2026-11-28 — Home page redesigned in the /states style (owner)
+- Owner: the home page may change too; links stay Wikipedia blue.
+- `templates/home.php`: a soft rounded hero ("Laws of India", intro, a large rounded search, "Try:" example searches as
+  pills: Bharatiya Nyaya Sanhita, arbitration, companies, 37 of 2020, 2023, each checked to give results); four count
+  tiles (Central Acts and State Acts as links, Central sections, Years); "Recent Central Acts" (title, then "Act 18 of
+  2026" under it) and "Central Acts by year" (year pills with counts) side by side; "Browse by category" and
+  "Browse by State" as small boxes like the /states ones. Same content and links as before, only the look changed.
+- `site.css`: the /states box classes got shared names (`.stat-tiles`, `.card-grid` (+ `.sm`), `.link-card`,
+  `.lc-name`, `.lc-stats`); new `.home-hero`, `.hero-try`, `.panel`, `.home-sec`, `.recent-acts`, `.year-pills`,
+  `.panel-more`; the old home rules (`.home-welcome`, `.home-counts`, `.home-search`, `.box*`, `.recent-list`,
+  `.inline-links`, `.fchip`) removed (no other page used them). CSS `?v=56`.
+- Checks: `php tests/run.php` → 209 checks passed; `php -l` on every PHP file OK; home, /states and a 404 page load.
+  In the browser: desktop and 375 px (no horizontal scroll).
+
+### 2026-11-28 — `/states` redesigned: totals, filter, one box per State/UT (owner)
+- Owner: the first box version "doesn't look right"; design is free now, keep only Wikipedia's fonts and links.
+- `templates/states.php`: three totals tiles (30 States & UTs · 5,423 Acts · 14,935 sections); a "Find a State or Union
+  Territory" box and All / States / Union Territories buttons (`site.js`, shown only with JavaScript; without it every
+  box shows); one rounded box per State/UT with its name as a large blue serif link (21 px, 19 px on phones) and, under
+  a thin rule, "256 Acts · 0 sections" (0 greyed). 3 columns on desktop, 1 on phones. A short-code badge (AP, KA …)
+  was tried and removed again (owner: name bigger, no code). Old `.cat-grid` / `.cat-card` / `.jur-divider` rules
+  removed. Totals figures in the sans font (Georgia's old-style figures looked uneven; owner). CSS `?v=55`, JS `?v=27`.
+- Checks: `php tests/run.php` → 209 checks passed; `php -l` on every PHP file OK; `node --check site.js` OK. In the
+  browser: desktop and 375 px (no horizontal scroll); "pra" → the 4 "… Pradesh" boxes; "Union Territories" → 8 boxes;
+  "xyz" → "No State or Union Territory matches."
+- Seen, not changed: `templates/layout.php` loads `/lib/icc-common.js`, which 404s locally, so the console shows
+  "ICC is not defined" on every page.
 
 ### 2026-11-27 — `translations/` holds only the AI translations' PDFs; their text JSON moved to the ledger (owner)
 - The site only reads `document.pdf` (`Content::aiNewest`); `translation.json` and `document.rag.json` are for

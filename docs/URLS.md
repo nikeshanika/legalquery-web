@@ -15,6 +15,7 @@ highlight "States" in the menu and their breadcrumb is Home › States › <Stat
 | `/privacy-policy`, `/terms-of-service`, `/legal-disclaimer` | The site's policy pages (owner, 2026-11-27): text from `pages/<slug>.html`, linked in the footer; `noindex, follow` and not in the sitemap (the text is the same as legalquery.in's) |
 | `/acts/central` · `/acts/central/page/2` | All Central Acts |
 | `/acts/central/2020` · `/acts/central/2020/page/2` | Central Acts of one year |
+| `/acts/central/years` (any jurisdiction: `/acts/<j>/years`) | Every year with Acts and its count, newest first, by decade; each year links `/acts/<j>/<year>`; linked from the home page's "Years" box; in the sitemap (owner, 2026-11-30) |
 | `/acts/central?search=tax` | Filtered list (`noindex`); the year dropdown's `?year=` → 302 to the year URL |
 | `/rules` · `/rules/page/2` | Central Acts that have Rules, newest first, each linking to its tab. Same for `notifications`, `regulations`, `orders`, `ordinances`, `statutes`, `circulars`, `appendices`, `amendments` (404 when no Act has it) |
 | `/acts/central/{act}` · `…/page/2` | Act page, Sections tab (sections paged) |
