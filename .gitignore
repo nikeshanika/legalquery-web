@@ -3,10 +3,16 @@
 /content/*
 !/content/slugs.json
 
-# AI translation files, copied here by ../translation-ledger (ledger.py stage). Not in git, like content/.
+# AI translation files, copied here by tools/translation-ledger (ledger.py stage). Not in git, like content/.
 /translations/
 
 # Local settings (site_url on the server, etc.)
 /config.local.php
 
 .DS_Store
+
+# tools/translation-ledger: the ledger's database is local state (the staged files are in translations/, ignored above).
+/tools/translation-ledger/ledger.sqlite*
+/tools/translation-ledger/__pycache__/
+/tools/translation-ledger/ledger_report.csv
+/tools/translation-ledger/exported_translations.csv

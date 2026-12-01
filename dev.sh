@@ -9,8 +9,7 @@
 #                     every day, used as SITE_URL. Creates the tunnel (anonymous access, port PORT) on
 #                     first use; Microsoft deletes a tunnel after 30 days without use.
 # SCRAPER_DIR (default ../indiacode-scraper), LQAI_DIR (default ../legalquery-ai), TRANSLATIONS_TEXT_DIR
-# (default ../translation-ledger/text: the AI translations' translation.json + document.rag.json; the site's own
-# ./translations folder holds only their PDFs), HOST (default localhost) and PORT (default 8800) can be
+# (default ./translations: each AI translation's document.pdf with its translation.json + document.rag.json beside it), HOST (default localhost) and PORT (default 8800) can be
 # overridden. LQAI_SKIP_LOAD=1 skips the PostgreSQL load.
 # HOST=0.0.0.0 ./dev.sh serve  makes it reachable from other machines on the network.
 # The site itself never reads PostgreSQL: the load only feeds the legalquery-ai chunk store.
@@ -19,7 +18,7 @@ cd "$(dirname "$0")"
 ROOT="$(pwd)"
 SCRAPER_DIR="${SCRAPER_DIR:-$ROOT/../indiacode-scraper}"
 LQAI_DIR="${LQAI_DIR:-$ROOT/../legalquery-ai}"
-TRANSLATIONS_TEXT_DIR="${TRANSLATIONS_TEXT_DIR:-$ROOT/../translation-ledger/text}"
+TRANSLATIONS_TEXT_DIR="${TRANSLATIONS_TEXT_DIR:-$ROOT/translations}"
 HOST="${HOST:-localhost}"
 PORT="${PORT:-8800}"
 TUNNEL="${TUNNEL:-legalquery-web}"
@@ -40,7 +39,7 @@ load_db() {
     return 0
   fi
   (cd "$LQAI_DIR" && LQAI_CONTENT_DIR="$ROOT/content" .venv/bin/lqai load)
-  # Text of the AI translations staged by ../translation-ledger (read only; their PDFs are in ./translations).
+  # Text of the AI translations staged by tools/translation-ledger into ./translations (read only; the site itself only reads the PDFs).
   # Translations of Acts not exported yet are kept and attach on a later run. A translation whose folder is gone
   # is deleted from PostgreSQL, so this must be the folder with the JSON files.
   if [ -d "$TRANSLATIONS_TEXT_DIR" ]; then
