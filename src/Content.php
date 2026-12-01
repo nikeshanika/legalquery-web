@@ -24,7 +24,7 @@ final class Content
     /**
      * AI translations shown as extra Act PDFs (demo, owner 2026-11-21): language => file name word, in popup
      * order. Every language of the translation handover (2026-11-25); keep in step with the ledger's
-     * SITE_LANGUAGES (../translation-ledger/ledger.py).
+     * SITE_LANGUAGES (tools/translation-ledger/ledger.py).
      */
     public const AI_LANGUAGES = [
         'hi' => 'hindi-ai', 'bn' => 'bengali-ai', 'mr' => 'marathi-ai', 'gu' => 'gujarati-ai', 'kn' => 'kannada-ai',
@@ -32,7 +32,7 @@ final class Content
     ];
 
     /**
-     * @param string $aiDir The site's `translations/` folder (filled by ../translation-ledger `stage`), or '' = off.
+     * @param string $aiDir The site's `translations/` folder (filled by tools/translation-ledger `stage`), or '' = off.
      *   An Act PDF with checksum S gets an AI translation in language L when S/L/vN/document.pdf exists
      *   (the highest N).
      * @param list<string> $aiOnly Only these source checksums (empty = every one found).
@@ -60,10 +60,26 @@ final class Content
         if (!Jurisdiction::exists($jurisdiction)) {
             return [];
         }
+        // Act names are shown with act_title() (CAPITALS in Title Case, first letter a capital; owner 2026-12-01).
+        // Only the shown name changes: slugs, URLs and the files stay as exported.
         return array_map(
-            static fn(array $act): array => ['jurisdiction' => $jurisdiction] + $act,
+            static fn(array $act): array => ['jurisdiction' => $jurisdiction] + self::shownTitle($act),
             $this->read("$jurisdiction/index.json")['acts'] ?? [],
         );
+    }
+
+    /**
+     * The row with its `title` as the site shows it (act_title()).
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function shownTitle(array $row): array
+    {
+        if (isset($row['title']) && is_string($row['title'])) {
+            $row['title'] = act_title($row['title']);
+        }
+        return $row;
     }
 
     /**
@@ -81,7 +97,14 @@ final class Content
         if ($act === null) {
             return null;
         }
-        $act = ['jurisdiction' => $jurisdiction] + $act;
+        $act = ['jurisdiction' => $jurisdiction] + self::shownTitle($act);
+        // The long title too (owner, 2026-12-01): one in CAPITALS is shown in Title Case like the name.
+        if (isset($act['long_title']) && is_string($act['long_title'])) {
+            $act['long_title'] = act_title($act['long_title']);
+        }
+        if (is_array($act['original'] ?? null)) {
+            $act['original'] = self::shownTitle($act['original']);
+        }
         if ($this->aiDir !== '') {
             $act['ai_files'] = $this->aiFiles($act['files'] ?? []);
         }

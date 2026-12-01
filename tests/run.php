@@ -174,6 +174,13 @@ $hits = Search::provisionsByJurisdiction([
 ], 'nyaya sanhita');
 check('section keeps its own jurisdiction', array_map(static fn(array $h): string => $h['act']['jurisdiction'] . ':' . $h['slug'], $hits), ['central:section-4']);
 
+// ---- Act names shown in Title Case (owner, 2026-12-01) ----
+check('act title: capitals to Title Case', act_title('THE KARNATAKA SOCIAL BOYCOTT (PREVENTION, PROHIBITION AND REDRESSAL) ACT, 2025'), 'The Karnataka Social Boycott (Prevention, Prohibition and Redressal) Act, 2025');
+check('act title: abbreviations, numerals, acronyms kept', array_map('act_title', ['THE U.P. PANCHAYAT RAJ (AMENDMENT) ACT, 1994', 'THE CONSTITUTION (SEVENTY-THIRD AMENDMENT) ACT, 1992', 'PART II OF THE GST ACT', 'THE 1ST AMENDMENT ACT', 'THE CO-OPERATIVE SOCIETIES ACT', 'ST. XAVIER’S UNIVERSITY ACT']),
+    ['The U.P. Panchayat Raj (Amendment) Act, 1994', 'The Constitution (Seventy-Third Amendment) Act, 1992', 'Part II of the GST Act', 'The 1st Amendment Act', 'The Co-operative Societies Act', 'St. Xavier’s University Act']);
+check('act title: first letter a capital, mixed case kept', array_map('act_title', ['the Andhra Pradesh Guaranteed Pension System Act, 2023.', 'The Indian Contract Act, 1872', 'भारतीय न्याय संहिता']),
+    ['The Andhra Pradesh Guaranteed Pension System Act, 2023.', 'The Indian Contract Act, 1872', 'भारतीय न्याय संहिता']);
+
 // ---- content ----
 $content = new Content(__DIR__ . '/fixtures/content');
 check('ready', $content->ready(), true);

@@ -176,3 +176,63 @@ function pdf_choices(array $files): array
     unset($choice);
     return $choices;
 }
+
+/**
+ * An Act's name as shown on the site (owner, 2026-12-01): a name written in CAPITAL LETTERS (many State and UT
+ * records on India Code) in Title Case, and the first letter always a capital ("the Andhra Pradesh … Act" →
+ * "The Andhra Pradesh … Act"). Only the case changes: words, spelling, brackets, punctuation and years stay as they
+ * are, and URLs and slugs are never built from it. Names already in mixed case only get the first capital.
+ *
+ * Title Case rules: every word starts with a capital, except small words (and, of, the …) that are not the first
+ * word or the first word in brackets; kept in capitals: Roman numerals (II, IV, XII), abbreviations with dots (U.P.,
+ * A.D., initials like "D."), words without vowels (MP, GST, NCT) and a few known acronyms (VAT, AIDS, OBC …);
+ * ordinals after a number in lower case (1ST → 1st).
+ */
+function act_title(string $title): string
+{
+    static $cache = [];
+    if (isset($cache[$title])) {
+        return $cache[$title];
+    }
+    $out = $title;
+    preg_match_all('/[A-Za-z]/', $title, $latin);
+    if ($latin[0] && !preg_match('/[a-z]/', $title)) {
+        $small = ['a', 'an', 'the', 'and', 'or', 'nor', 'but', 'of', 'in', 'on', 'at', 'to', 'for', 'by', 'as', 'from', 'with', 'into', 'upon', 'via', 'vs', 'cum'];
+        $acronyms = ['VAT', 'AIDS', 'OBC', 'OBCS', 'NRI', 'NRIS', 'IIT', 'IIM', 'AIIMS', 'NIT', 'IIIT', 'SEZ', 'MSME', 'ICAR', 'ISRO', 'UNESCO', 'NOIDA'];
+        $first = true;     // the next word starts the name or a bracket
+        $out = preg_replace_callback("/[A-Za-z0-9][A-Za-z0-9.'’]*/u", static function (array $m) use (&$first, $small, $acronyms, $title): string {
+            $word = $m[0];
+            $start = $first;
+            $first = false;
+            $letters = preg_replace('/[^A-Za-z]/', '', $word);
+            if ($letters === '') {
+                return $word;
+            }
+            if (preg_match('/^\d/', $word)) {                       // 1ST, 2ND, 73RD
+                return strtolower($word);
+            }
+            if (preg_match('/^(?:[A-Z]\.)+[A-Z]?\.?$/', $word)) {   // U.P., A.D., D.
+                return $word;
+            }
+            if (strlen($letters) >= 2 && preg_match('/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/', $letters) && !in_array($letters, ['MI', 'DI', 'CI', 'LI', 'MIX', 'DIV', 'CIVIL', 'MID', 'LID', 'DID'], true)) {
+                return $word;                                       // Roman numerals II, IV, XII
+            }
+            $titles = ['ST', 'DR', 'MR', 'MRS', 'MS', 'SMT', 'JR', 'SR'];  // St. Xavier's, Dr., Smt.: words, not acronyms
+            if (in_array($letters, $acronyms, true) || (strlen($letters) >= 2 && !in_array($letters, $titles, true) && !preg_match('/[AEIOUY]/', $letters))) {
+                return $word;                                       // GST, NCT, MP, VAT
+            }
+            $lower = strtolower($word);
+            if (!$start && in_array(rtrim($lower, '.'), $small, true)) {
+                return $lower;
+            }
+            return ucfirst($lower);
+        }, $title) ?? $title;
+        // "Co-Operative" is written "Co-operative".
+        $out = preg_replace_callback('/\bCo-([A-Z])(?=[a-z])/', static fn(array $m): string => 'Co-' . strtolower($m[1]), $out) ?? $out;
+        // A word right after "(", "[", ":" or a dash starts a new phrase: capitalise a small word there.
+        $out = preg_replace_callback('/([(\[:—–]\s*)([a-z])/u', static fn(array $m): string => $m[1] . strtoupper($m[2]), $out) ?? $out;
+    }
+    // The first letter of the name is always a capital.
+    $out = preg_replace_callback('/^([^A-Za-z]*)([a-z])/', static fn(array $m): string => $m[1] . strtoupper($m[2]), $out) ?? $out;
+    return $cache[$title] = $out;
+}

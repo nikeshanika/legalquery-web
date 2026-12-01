@@ -85,6 +85,92 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## History
 
+### 2026-12-01 — Long titles in Title Case too (owner)
+- The same `act_title()` now applies to an Act's long title (act.json `long_title`, read in `Content::act()`): 711 of
+  4,562 long titles were in CAPITALS (e.g. "AN ACT TO PROVIDE FOR, AS A GOOD GOVERNANCE …" → "An Act to Provide for, as
+  a Good Governance …"). Shown on Act Details, and used in the Details meta description and the Act's JSON-LD
+  description. Display only; content and URLs unchanged.
+- Checks: `php -l`; `php tests/run.php`; curl: the Andhra Pradesh Aadhaar Act's Details page.
+
+### 2026-12-01 — Act names in Title Case everywhere (owner)
+- 2,138 Act names exported in CAPITAL LETTERS (Karnataka 326, Uttar Pradesh 268, Uttarakhand 200, Odisha 180 …) are
+  shown in Title Case, and 81 names starting with a small letter ("the Andhra Pradesh … Act") start with a capital.
+  Display only: `act_title()` (`src/helpers.php`) is applied where `Content` reads an Act's `title` (index.json rows,
+  act.json and its `original`), so Act pages, all lists, State lists, home, search, category pages, PDF pages,
+  `<title>` and JSON-LD all show the same name. Words, spelling, brackets, punctuation and years are unchanged;
+  `content/` is not touched; slugs and URLs are never built from the title.
+- Rules: small words (and, of, the, in …) lower case except first and right after "(", "[", ":" or a dash; kept in
+  capitals: Roman numerals (II, XII), dotted abbreviations (U.P., A.D., D.), words without vowels (MP, GST, NCT) and a
+  short acronym list (VAT, AIDS, OBC …); "1ST" → "1st"; "Co-operative"; "St.", "Dr.", "Smt." as words. Names already in
+  mixed case only get a capital first letter.
+- Checks: `php tests/run.php` → 216 checks passed (3 new); sitemap URL set identical to the live one (27,817, none
+  added or removed); curl/browser: Karnataka and Uttar Pradesh lists, a Karnataka Act page (`<h1>`, `<title>`, JSON-LD
+  name), search, PDF page, an Andhra Pradesh list.
+
+### 2026-12-01 — Translation JSON now sits beside each PDF in `translations/` (owner)
+- Owner: the staged translations' JSON files go back into `translations/<sha>/<lang>/vN/` next to `document.pdf`, so one
+  folder is synced to live and `tools/` stays local. Moved: 1,042 files of the 559 staged translations (559
+  `translation.json`, 455 `document.rag.json`, 28 `edition.json`), each SHA-256 checked against the ledger before the move.
+  Only translations the ledger has as `staged` move (all 559 were); `tools/translation-ledger/text/` is gone (empty, removed).
+- `ledger.py`: `stage` / `unstage` put and remove the JSON in `<site>/translations/` by default (`--text DIR` = another
+  folder). Fixed `unstage` for that layout (the same files were listed twice and the second `unlink` would have crashed).
+- `dev.sh` `TRANSLATIONS_TEXT_DIR` default → `translations/`; README, ledger README, `.gitignore` (the `text/` line is gone).
+- The site does **not** show the translated text yet (later, owner): `Content::aiNewest` still reads only `document.pdf`;
+  no PHP behaviour changed.
+- Checks: `lqai load-translations` (default now `translations/`) → 559 seen, 559 unchanged, 0 written, 0 deleted; `lqai verify`
+  → ok; DB: 559 live translations, 25,398 live translated chunks. `php tests/run.php` → 213 checks passed; `bash -n dev.sh` ok.
+  Scratch copy of the ledger: `stage` of translation 6 wrote `document.pdf` + `translation.json` into `translations/…/gu/v1/`;
+  `unstage` removed both and the empty folders, status back to `matched`. The real ledger: 559 staged (545 + 14), 0 live.
+  Nothing committed.
+
+### 2026-12-01 — 28 Central translations made from an older PDF edition staged (559 staged)
+- User asked to stage the 28 translations whose source PDF India Code re-issued in 2026 (same law text checked in
+  `tools/translation-ledger/edition_check_2026-11-30.md`; new PDF adds a cover page and Statement of Objects and Reasons).
+  20 Acts: বাংলা 18, हिन्दी 4 (238, 181, 252, 186), Domestic Violence Act 2005 in mr, bn, ta, te, gu, kn, ml.
+  Left out: 129 (Domestic Violence Act Hindi, official Hindi PDF) and 196 (Insecticides Act, text differs).
+- `ledger.py edition` (new): attaches a translation to the site's current English PDF of the same Act (by record UUID),
+  stored as `site_source_sha256`; `match` and `stage` use it; `stage` writes `edition.json` next to translation.json.
+- legalquery-ai `sources/translations_reader.py`: accepts translation.json's older `source_sha256` when the folder's
+  `edition.json` names it (`translated_from_sha256`). Test added.
+- Known gap: page numbers in these 28 are off by the new cover pages (translation page 1 ≈ new PDF page 3-4).
+- Checks: `ledger.py match` → 28 matched; `stage` → 28 staged, SHA-256 ok (now 559: bn 404, hi 101, mr 9, gu 8, kn 8,
+  ml 7, or 6, pa 6, ta 5, te 5); `./dev.sh load` → translations_seen 559, loaded 28, unchanged 531, without Act 0,
+  chunks_written 1303; `php tests/run.php` → 213 checks passed; legalquery-ai `pytest tests/test_translations.py` → 8
+  passed; local Act pages show the new choices (Civil Defence Act: bn-ai; Domestic Violence Act: bn, gu, kn, ml, mr,
+  ta, te AI, no hi-ai). Not on the live server; not committed.
+
+### 2026-12-01 — Ledger: a PDF that says "India Code" is no longer blocked (owner)
+- Owner: a PDF whose text says "India Code" must not be blocked. `tools/translation-ledger/ledger.py stage` now stages it
+  and records `india_code_text_allowed` in the event history (this was `--allow-india-code`, now the default; the old flag is
+  accepted and does nothing). `stage --block-india-code` brings the old block back (`india_code_text_in_pdf`).
+- Kept, not asked: a PDF that contains an India Code **web address** (indiacode.nic.in / indiacode.gov.in) is still never
+  staged (`india_code_url_in_pdf`), because "no India Code URL anywhere" (owner, 2026-11-03) is a separate rule and
+  `lqai verify` fails on one in stored text. Say so if that block should go too.
+- Not changed: the rule that the site's own text does not name India Code (CLAUDE.md rule 5); it covers the site's pages,
+  not the AI translation PDFs.
+- Checks (on a scratch copy of `ledger.sqlite`, the real one untouched: 939 blocked, 531 staged, 879 unmatched as
+  before): translation 6 (gu, its PDF says "India Code") set to `matched` → `stage` → `staged`, reason
+  `india_code_text_allowed`; same with `--block-india-code` → blocked `india_code_text_in_pdf`. URL pattern: matches
+  `https://www.indiacode.nic.in/x`, not "Source: India Code, Government of India". `py_compile` ok. No PDF was staged
+  for real, nothing committed. README of the ledger updated.
+
+### 2026-12-01 — translation-ledger moved into `tools/translation-ledger/` (owner)
+- Owner: "translation-ledger ko legalquery-web mein move kar do". `../translation-ledger` is now
+  `tools/translation-ledger/` (ledger.py, README, `ledger.sqlite`, `text/`, CSVs); `../translation-ledger` no longer exists.
+  Run it from there with `--site ../..`. It is not served (web root is `public/`); a `git pull` deploy brings only its
+  small files.
+- `.gitignore`: `tools/translation-ledger/ledger.sqlite*`, `text/`, `__pycache__/` (local state, like `content/`), and the two CSVs (ignored 2026-12-01, owner; checked with
+  `git check-ignore`): `ledger_report.csv` is regenerated by `ledger.py report --csv ledger_report.csv`;
+  `exported_translations.csv` (columns incl. act_page, pdf_url, site_pdf_file) is not written by `ledger.py`: it was
+  made once, 2026-11-28, by something else, so keep a copy if you need it.
+  Back up `ledger.sqlite`: the status history (`events`) is only there. `text/` feeds PostgreSQL: do not delete it.
+- `dev.sh` `TRANSLATIONS_TEXT_DIR` default → `tools/translation-ledger/text`; paths in README, `config.php`,
+  `src/Content.php` comments. Older entries below keep the old `../translation-ledger` path as history.
+- Checks: files moved, not copied (967 files in `text/` before and after; ledger.sqlite copied to the scratchpad first).
+  `bash -n dev.sh` ok; `php -l` on the two PHP files ok; `php tests/run.php` → 213 checks passed.
+  `python3 -I ledger.py report` from the new folder → 2,349 translations, 531 staged (517 + 14), 0 live, same as before.
+  `git status`: `tools/` shows only its small files, `text/` and `ledger.sqlite` are ignored. Nothing committed.
+
 ### 2026-11-30 — List breadcrumbs keep the short name (owner)
 - The breadcrumb's last item had followed the new headings; it is back to the short name: "Central Acts",
   "Andhra Pradesh Acts", "Andhra Pradesh Acts of 2020" … Only the `<h1>` says "Central Government Acts" /
