@@ -8,7 +8,7 @@
 #   ./dev.sh tunnel   serve through the dev tunnel TUNNEL (default legalquery-web): the same public URL
 #                     every day, used as SITE_URL. Creates the tunnel (anonymous access, port PORT) on
 #                     first use; Microsoft deletes a tunnel after 30 days without use.
-# SCRAPER_DIR (default ../indiacode-scraper), LQAI_DIR (default ../legalquery-ai), TRANSLATIONS_TEXT_DIR
+# SCRAPER_DIR (default ../indiacode-scraper), LQAI_DIR (default ../lqai, the legalquery-ai project), TRANSLATIONS_TEXT_DIR
 # (default ./translations: each AI translation's document.pdf with its translation.json + document.rag.json beside it), HOST (default localhost) and PORT (default 8800) can be
 # overridden. LQAI_SKIP_LOAD=1 skips the PostgreSQL load.
 # HOST=0.0.0.0 ./dev.sh serve  makes it reachable from other machines on the network.
@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
 SCRAPER_DIR="${SCRAPER_DIR:-$ROOT/../indiacode-scraper}"
-LQAI_DIR="${LQAI_DIR:-$ROOT/../legalquery-ai}"
+LQAI_DIR="${LQAI_DIR:-$ROOT/../lqai}"
 TRANSLATIONS_TEXT_DIR="${TRANSLATIONS_TEXT_DIR:-$ROOT/translations}"
 HOST="${HOST:-localhost}"
 PORT="${PORT:-8800}"

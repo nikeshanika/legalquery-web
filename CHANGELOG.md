@@ -85,6 +85,10 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## History
 
+### 2026-12-01 — dev.sh finds the PostgreSQL project as `../lqai` (owner renamed the folder)
+- The folder `legalquery-ai` is now `lqai`: `dev.sh` `LQAI_DIR` default `$ROOT/../lqai`, README. Without it `./dev.sh load` would skip the load
+  ("not set up"). Older entries keep the old name as history.
+
 ### 2026-12-01 — Long titles in Title Case too (owner)
 - The same `act_title()` now applies to an Act's long title (act.json `long_title`, read in `Content::act()`): 711 of
   4,562 long titles were in CAPITALS (e.g. "AN ACT TO PROVIDE FOR, AS A GOOD GOVERNANCE …" → "An Act to Provide for, as

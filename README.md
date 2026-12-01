@@ -23,8 +23,8 @@ HOST=0.0.0.0 ./dev.sh serve   # also reachable from the LAN, e.g. http://192.168
 
 "Load PostgreSQL" = `lqai load` (content/ → chunks) and `lqai load-translations` (the text of the AI translations
 in `translations/` next to their PDFs (the site reads only the PDFs), both staged by
-`tools/translation-ledger`) of the separate `../legalquery-ai` project. Only changed Acts and translations are
-written. Skipped with a note when `../legalquery-ai` is not set up; `LQAI_SKIP_LOAD=1` skips it. The site
+`tools/translation-ledger`) of the separate `../lqai` project. Only changed Acts and translations are
+written. Skipped with a note when `../lqai` is not set up; `LQAI_SKIP_LOAD=1` skips it. The site
 itself never reads PostgreSQL.
 
 Example page: http://localhost:8800/acts/central/kerala-alteration-of-name-act-2026
