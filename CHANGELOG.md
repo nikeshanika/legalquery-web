@@ -175,11 +175,12 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 - Re-exported locally with `./dev.sh export` (exit 0; 9,944 Acts; PostgreSQL load 2,805 loaded, 7,139 unchanged).
   Checked on localhost:8800: the Uttarakhand Act page 200 with no Amendments tab (`/amendments` → 404 per URLS.md, as
   for any empty tab); the Central Private Security Agencies Act's `/amendments` 200 with the Jan Vishwas Act. `php
-  tests/run.php`: 227 checks passed. No existing slug changed (JSON compare with `main`).
-- **Mistake, open:** the full export also wrote Acts that were not to be published yet: **Kerala 616** (owner: archived,
-  not exported) and **West Bengal 426** (crawl still running), plus 1,042 new slugs in the working copy of
-  `content/slugs.json` (not committed). Local only (`content/` and the local PostgreSQL); nothing deployed. Owner to
-  decide: keep them or remove them before the next deploy.
+  tests/run.php`: 216 checks passed on `main` (227 on `lqai-chatbot`, which adds the chat-widget tests). No existing
+  slug changed (JSON compare with `main`). Verified again 2026-12-03: amendments of all 9,944 exported Acts equal the
+  scraper DB; samples equal India Code's scoped query.
+- The full export also wrote Acts not yet meant to be published: **Kerala 616** (archived, not exported until now) and
+  **West Bengal 426** (crawl still running). **Owner 2026-12-03: keep them** ("Rehne do"). Their slugs (1,049 new keys,
+  0 changed or removed vs. `main`) are committed in `content/slugs.json`.
 
 ### 2026-12-01 — dev.sh finds the PostgreSQL project as `../lqai` (owner renamed the folder)
 - The folder `legalquery-ai` is now `lqai`: `dev.sh` `LQAI_DIR` default `$ROOT/../lqai`, README. Without it `./dev.sh load` would skip the load
