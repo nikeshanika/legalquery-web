@@ -167,6 +167,20 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   "ICC is not defined" on every page — from `templates/layout.php` on origin/main, not from this change.
 - Branch `bills-2026` (worktree `../legalquery-web-bills`), from origin/main, without the unpushed commits of local main.
 
+### 2026-12-03 — Wrong amendments on State Acts removed (scraper fix + re-export)
+- Owner: the Uttarakhand Act 29 of 2005 page showed a Central amendment (Jan Vishwas Act, 2026) that India Code does
+  not show. Cause and fix are in the scraper (CHANGELOG there, 2026-12-03): the amendment search had no community
+  scope, so State Acts got the amendments of the Central Act with the same number and year. 2,742 wrong links removed;
+  State Acts now show only amendments of their own State/UT (Chandigarh 46, UP 1).
+- Re-exported locally with `./dev.sh export` (exit 0; 9,944 Acts; PostgreSQL load 2,805 loaded, 7,139 unchanged).
+  Checked on localhost:8800: the Uttarakhand Act page 200 with no Amendments tab (`/amendments` → 404 per URLS.md, as
+  for any empty tab); the Central Private Security Agencies Act's `/amendments` 200 with the Jan Vishwas Act. `php
+  tests/run.php`: 227 checks passed. No existing slug changed (JSON compare with `main`).
+- **Mistake, open:** the full export also wrote Acts that were not to be published yet: **Kerala 616** (owner: archived,
+  not exported) and **West Bengal 426** (crawl still running), plus 1,042 new slugs in the working copy of
+  `content/slugs.json` (not committed). Local only (`content/` and the local PostgreSQL); nothing deployed. Owner to
+  decide: keep them or remove them before the next deploy.
+
 ### 2026-12-01 — dev.sh finds the PostgreSQL project as `../lqai` (owner renamed the folder)
 - The folder `legalquery-ai` is now `lqai`: `dev.sh` `LQAI_DIR` default `$ROOT/../lqai`, README. Without it `./dev.sh load` would skip the load
   ("not set up"). Older entries keep the old name as history.
