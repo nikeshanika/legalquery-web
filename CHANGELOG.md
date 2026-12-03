@@ -167,6 +167,16 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   "ICC is not defined" on every page — from `templates/layout.php` on origin/main, not from this change.
 - Branch `bills-2026` (worktree `../legalquery-web-bills`), from origin/main, without the unpushed commits of local main.
 
+### 2026-12-03 — Amendments of 61 Central Acts refreshed; all amendments now equal India Code
+- Owner: "Haan, chalao". The scraper re-fetched the 61 Central Acts whose amendments had changed on India Code since
+  their crawl (99 new amendment items, 4 no longer listed) and exported them (`export-web --record-id`, 61 exported,
+  0 files missing); `./dev.sh load`: 61 Acts loaded. Now 347 Acts have an Amendments tab, as on India Code (Central 329,
+  Chandigarh 17, UP 1). `content/slugs.json`: 4 new section slugs (new sections such as 15A), none changed.
+- Deploy note (checked against the live sitemap, 29,898 URLs): **814** State/UT `/amendments` tab URLs go away (404,
+  as for any empty tab); 706 of them were in the sitemap Google read on 2026-12-01 (the other 108 are Chhattisgarh),
+  plus ~1,973 amendment PDF URLs (`/pdf?…&d=amendments…`, noindex). No Act, section or list URL is lost.
+- `php tests/run.php`: 216 checks passed.
+
 ### 2026-12-03 — Wrong amendments on State Acts removed (scraper fix + re-export)
 - Owner: the Uttarakhand Act 29 of 2005 page showed a Central amendment (Jan Vishwas Act, 2026) that India Code does
   not show. Cause and fix are in the scraper (CHANGELOG there, 2026-12-03): the amendment search had no community
