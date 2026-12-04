@@ -91,6 +91,15 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## History
 
+### 2026-12-04 — Bills: every clause on one page; chapter titles (owner)
+- Owner: clauses 21 and 22 of the Union Territories Laws Bill were not on its page. They were on `/page/2` (20 clauses a
+  page, like Sections) and easy to miss. A Bill now shows every clause on one page (`BillController::PER_PAGE` = 300;
+  the clause redirect, search links and sitemap use it; `/page/2` is a 404). Not published yet, so no URL changed.
+- Preview extractor: CHAPTER III and IV titles (wider than a centred heading) were missing; now "Amendments to the
+  Government of National Capital Territory of Delhi Act, 1991" and "… Jammu and Kashmir Reorganisation Act, 2019".
+- Checks: `php tests/run.php`: 246 checks passed (one page, `/page/2` 404, links `#clause-N`). On :8801: 9 / 14 / 24
+  clauses on the three Bill pages, 4 chapters; PDF words not on the site 0.3% / 2.8% / 0.2%.
+
 ### 2026-12-04 — Bills: the whole PDF on the site, Annexure tab (owner)
 - Owner: the Union Territories Laws Bill page did not have the PDF's whole content; all three PDFs must be in HTML.
 - New tab `/bills/{bill}/annexure` (404 when the Bill has none; 301 to the Act once it is one; in the sitemap when the

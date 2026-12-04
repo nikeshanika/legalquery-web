@@ -18,6 +18,12 @@ use LegalQueryWeb\Url;
  */
 final class BillController extends Controller
 {
+    /**
+     * Clauses per page: a whole Bill on one page (owner, 2026-12-04: clauses 21-24 on a page 2 were missed). Paged only
+     * past this, like an Act's Sections.
+     */
+    public const PER_PAGE = 300;
+
     public function index(): void
     {
         $bills = $this->content->bills();
@@ -37,7 +43,7 @@ final class BillController extends Controller
         $row = $this->loadBill($bill);
         $link = fn(int $n): string => Url::paged(Url::bill($bill), $n);
         $number = Pager::number($page, $link);
-        $pager = Pager::make($number, count($row['clauses']), $this->perPage(), $link);
+        $pager = Pager::make($number, count($row['clauses']), self::PER_PAGE, $link);
         $this->view->page('act-sections', [
             'head' => 'bill-head',
             'kind' => 'CLAUSE',
@@ -122,7 +128,7 @@ final class BillController extends Controller
         $row = $this->loadBill($bill, '', $clause);
         foreach ($row['clauses'] as $i => $entry) {
             if (($entry['slug'] ?? null) === $clause) {
-                throw new Redirect(Url::clause($bill, $clause, intdiv($i, $this->perPage()) + 1), 301);
+                throw new Redirect(Url::clause($bill, $clause, intdiv($i, self::PER_PAGE) + 1), 301);
             }
         }
         throw new HttpError(404);

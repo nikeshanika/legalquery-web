@@ -50,7 +50,7 @@ final class SearchController extends Controller
             if ($hit['type'] === 'clause') {
                 $bill = $this->content->bill((string) $hit['bill']['slug']);
                 $at = $bill ? array_search($hit['slug'], array_column($bill['clauses'], 'slug'), true) : false;
-                $hit['url'] = $at === false ? Url::bill((string) $hit['bill']['slug']) : Url::clause((string) $hit['bill']['slug'], $hit['slug'], intdiv((int) $at, $this->perPage()) + 1);
+                $hit['url'] = $at === false ? Url::bill((string) $hit['bill']['slug']) : Url::clause((string) $hit['bill']['slug'], $hit['slug'], intdiv((int) $at, BillController::PER_PAGE) + 1);
             }
             if ($hit['type'] === 'provision') {
                 // Only the hits on this page: each needs its Act's section list for the page number.

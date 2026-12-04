@@ -679,7 +679,7 @@ $billCtl = static function (string $method, string ...$args) use ($bc): string {
     return 'page';
 };
 check('bill clause: 301 to its page', [$billCtl('clause', $live, 'clause-21'), $billCtl('clause', $live, 'clause-3'), $billCtl('clause', $live, 'clause-99')],
-    ["301 /bills/$live/page/2#clause-21", "301 /bills/$live#clause-3", '404']);
+    ["301 /bills/$live#clause-21", "301 /bills/$live#clause-3", '404']);
 check('bill that is an Act: 301 to the Act', [$billCtl('clauses', $moved), $billCtl('details', $moved), $billCtl('clause', $moved, 'clause-2'), $billCtl('clause', $moved, 'clause-9')],
     ['301 /acts/central/test-act-2026', '301 /acts/central/test-act-2026/details', '301 /acts/central/test-act-2026#section-2', '301 /acts/central/test-act-2026']);
 check('unknown bill: 404', $billCtl('clauses', 'no-such-bill-2026'), '404');
@@ -696,7 +696,7 @@ $billRun = static function (string $uri, bool $gate = true) use ($bd): string {
 $list = $billRun('/bills');
 check('bills list: the live Bill only, menu links Bills', [str_contains($list, "href=\"/bills/$live\""), str_contains($list, $moved), str_contains($list, '<a href="/bills" class="active"')], [true, false, true]);
 $html = $billRun("/bills/$live");
-check('bill page: title, note, chapters, first 20 clauses, PDF link', [
+check('bill page: title, note, chapters, all 22 clauses on one page, PDF link', [
     str_contains($html, '<h1>The Test (Second) Bill, 2026</h1>'),
     str_contains($html, 'This is a Bill, not yet a published Act.') && str_contains($html, 'as introduced in Lok Sabha') && str_contains($html, 'Source: Lok Sabha, Bill No. 7 of 2026.'),
     substr_count($html, 'class="sec-chapter"'),
@@ -707,9 +707,8 @@ check('bill page: title, note, chapters, first 20 clauses, PDF link', [
     str_contains($html, 'indiacode'),
     str_contains($html, '<p class="enacting">BE it enacted by Parliament'),
     str_contains($html, "href=\"/bills/$live/annexure\""),
-], [true, true, 2, true, false, true, true, true, false, true, true]);
-$html = $billRun("/bills/$live/page/2");
-check('bill page 2: clauses 21-22, chapter repeated, no enacting formula', [str_contains($html, 'id="clause-21"'), str_contains($html, 'id="clause-1"'), substr_count($html, 'class="sec-chapter"'), str_contains($html, 'class="enacting"')], [true, false, 1, false]);
+], [true, true, 2, true, true, true, true, true, false, true, true]);
+check('bill page 2: none (the whole Bill is on one page)', str_contains($billRun("/bills/$live/page/2"), 'Page not found'), true);
 $html = $billRun("/bills/$live/details");
 check('bill details: stages, statement', [str_contains($html, '<th scope="row">Passed by Lok Sabha</th><td>1 Dec 2026</td>'), str_contains($html, '<p>Objects <b>and</b> reasons.</p>'), str_contains($html, 'Financial Memorandum'), str_contains($html, '<th scope="row">Moved by</th><td>Shri A. B., Minister of Home Affairs</td>')], [true, true, false, true]);
 $html = $billRun("/bills/$live/annexure");
@@ -720,10 +719,10 @@ check('bill pdf served without the question', str_starts_with($billRun("/pdf?b=$
 check('bill pdf: act parameters, unknown language: 404', array_map(static fn(string $u): bool => str_contains($billRun($u), 'Page not found'),
     ["/pdf?b=$live&j=central", "/pdf?b=$live&v=gu", '/pdf?b=no-such-bill'], ), [true, true, true]);
 $html = $billRun('/search?q=delimitation');
-check('search finds a clause heading', str_contains($html, "href=\"/bills/$live/page/2#clause-22\""), true);
+check('search finds a clause heading', str_contains($html, "href=\"/bills/$live#clause-22\""), true);
 check('search finds a Bill by title', str_contains($billRun('/search?q=test+second+bill'), "href=\"/bills/$live\""), true);
 $map = $billRun('/sitemap.xml');
-check('sitemap: bills, pages, details; not the moved one', [str_contains($map, '<loc>https://example.org/bills</loc>'), str_contains($map, "/bills/$live/page/2<"), str_contains($map, "/bills/$live/details<"), str_contains($map, "/bills/$live/annexure<"), str_contains($map, $moved)], [true, true, true, true, false]);
+check('sitemap: bills, pages, details; not the moved one', [str_contains($map, '<loc>https://example.org/bills</loc>'), str_contains($map, "/bills/$live/page/2<"), str_contains($map, "/bills/$live/details<"), str_contains($map, "/bills/$live/annexure<"), str_contains($map, $moved)], [true, false, true, true, false]);
 check('home: new Bills box', str_contains($billRun('/'), 'New Bills passed by Parliament'), true);
 exec('rm -rf ' . escapeshellarg("$bd/bills"));
 check('no bills folder: no menu link, /bills 404', [str_contains($billRun('/'), 'href="/bills"'), str_contains($billRun('/bills'), 'Page not found')], [false, true]);

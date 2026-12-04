@@ -83,7 +83,7 @@ final class SeoController extends Controller
         }
         foreach ($bills as $bill) {
             $urls[] = Url::bill($bill['slug']);
-            for ($n = 2, $last = (int) ceil((int) ($bill['clauses'] ?? 0) / $per); $n <= $last; $n++) {
+            for ($n = 2, $last = (int) ceil((int) ($bill['clauses'] ?? 0) / BillController::PER_PAGE); $n <= $last; $n++) {
                 $urls[] = Url::paged(Url::bill($bill['slug']), $n);
             }
             $urls[] = Url::bill($bill['slug'], 'details');
