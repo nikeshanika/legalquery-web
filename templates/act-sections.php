@@ -11,6 +11,7 @@
  * @var array<string, mixed> $pager
  * @var string $head the page head partial: 'act-head', or 'bill-head' for a Bill's Clauses tab (owner, 2026-12-04)
  * @var string $kind SECTION, or CLAUSE for a Bill
+ * @var string $intro a Bill's enacting formula, above its clauses on page 1 (owner, 2026-12-04)
  */
 $head ??= 'act-head';
 $kind ??= 'SECTION';
@@ -49,6 +50,9 @@ $plural = $kind === 'CLAUSE' ? 'clauses' : 'sections';
       <?= $view->partial('pager', ['pager' => $pager, 'always' => true]) ?>
     </span>
   </div>
+<?php if (($intro ?? '') !== ''): ?>
+  <p class="enacting"><?= e($intro) ?></p>
+<?php endif; ?>
   <?= $view->partial('provision-list', ['act' => $act, 'list' => $sections, 'kind' => $kind]) ?>
   <?= $view->partial('pager', ['pager' => $pager]) ?>
 </section>

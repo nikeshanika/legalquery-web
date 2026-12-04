@@ -41,6 +41,7 @@ final class Router
             ['#^/bills$#', [BillController::class, 'index']],
             ['#^/bills/(?<bill>[a-z0-9]+(?:-[a-z0-9]+)*)' . self::PAGE . '$#', [BillController::class, 'clauses']],
             ['#^/bills/(?<bill>[a-z0-9]+(?:-[a-z0-9]+)*)/details$#', [BillController::class, 'details']],
+            ['#^/bills/(?<bill>[a-z0-9]+(?:-[a-z0-9]+)*)/annexure$#', [BillController::class, 'annexure']],
             ['#^/bills/(?<bill>[a-z0-9]+(?:-[a-z0-9]+)*)/(?<clause>clause-[a-z0-9-]+)$#', [BillController::class, 'clause']],
             ['#^/(?<page>' . implode('|', array_keys(PageController::PAGES)) . ')$#', [PageController::class, 'show']],
             ['#^/sitemap\.xml$#', [SeoController::class, 'sitemap']],

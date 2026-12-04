@@ -398,6 +398,20 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
 .law-text { font-size:16px; line-height:1.625; overflow-wrap:anywhere; }
 .law-text table { max-width:100%; display:block; overflow-x:auto; border-collapse:collapse; }
 .law-text td, .law-text th { border:1px solid var(--rule); padding:4px 8px; }
+/* A Bill's text as printed (owner, 2026-12-04): marginal headings and Act citations from the margin, "* * *" for
+   left-out text, centred headings, the enacting formula, Schedule tables */
+.law-text .margin-note { font-weight:600; }
+.law-text .margin-cite { font-size:13.5px; color:var(--muted); white-space:nowrap; }
+.law-text .margin-cite::before { content:"["; } .law-text .margin-cite::after { content:"]"; }
+.law-text .omitted { text-align:center; color:var(--muted); letter-spacing:.3em; }
+.law-text .law-heading { text-align:center; font-family:var(--serif); font-weight:400; font-size:17px; margin:18px 0 6px; }
+.law-text .law-table { display:table; width:100%; font-size:15px; }
+.law-text .law-table th { background:var(--bg-soft); font-weight:600; text-align:left; }
+.law-text .law-table td { vertical-align:top; }
+.law-text .law-table th:nth-child(-n+2), .law-text .law-table td:nth-child(-n+2) { white-space:nowrap; }
+.law-text .law-table td:nth-child(3) { min-width:7em; }
+.law-text .law-table td p { margin:0 0 8px; }
+.enacting { margin:12px 0; font-size:16px; line-height:1.625; }
 .footnotes { margin-top:14px; padding-top:8px; border-top:1px solid var(--rule-light); font-size:13.5px; color:var(--muted); overflow-wrap:anywhere; }
 .schedule-text { white-space:pre-wrap; font-family:var(--sans); font-size:16px; line-height:1.625; margin:0; overflow-wrap:anywhere; }
 

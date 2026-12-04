@@ -45,7 +45,8 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 ## Pending
 
 - Bills (2026-12-04): the scraper project must write `content/bills/` (docs/CONTENT.md › Bills) from the owner's three
-  PDFs: clause text and headings, chapters, Statement of Objects and Reasons, Financial Memorandum, and a record per Bill
+  PDFs: the whole text (enacting formula, clauses, chapters, Statement, memoranda, Annexure with marginal notes and
+  tables; a working extractor from `pdftotext -bbox-layout` is in this session's scratchpad, to move there), and a record per Bill
   (status, stage dates, ministry) that the owner confirms. Owner to approve the Bill note's wording and say whether to
   publish the "as introduced" text or wait for the passed / Gazette text. `/lib/icc-common.js` (layout.php) is a 404.
 
@@ -89,6 +90,19 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   PDF thumbnails, State Acts when the scraper has them.
 
 ## History
+
+### 2026-12-04 — Bills: the whole PDF on the site, Annexure tab (owner)
+- Owner: the Union Territories Laws Bill page did not have the PDF's whole content; all three PDFs must be in HTML.
+- New tab `/bills/{bill}/annexure` (404 when the Bill has none; 301 to the Act once it is one; in the sitemap when the
+  index row has `annexure`): the extracts of the Acts amended, with PART headings, `* * *`, marginal headings, Act
+  citations and the Schedule table. Clauses page 1 shows the enacting formula above clause 1; Bill Details shows "Moved by".
+- New `bill.json` fields `enacting_formula`, `moved_by`, `annexure_html`, index row `annexure` (docs/CONTENT.md); the
+  markup inside `*_html` (`margin-note`, `margin-cite`, `omitted`, `law-heading`, `law-table`) styled in site.css (v=85).
+- Preview (scratchpad extractor, not the scraper): of the PDFs' words, 0.3% (Constitution), 2.8% (Delimitation: its back
+  page repeats the long title) and 0.3% (Union Territories) are not on the site: the cover's repeated title, the back
+  page and the "STATEMENT …" / "FINANCIAL MEMORANDUM" headings the site prints itself. 9 / 14 / 24 clauses.
+- Checks: `php -l` ok; `php tests/run.php`: 246 checks passed (annexure route, page, 301, enacting formula, Moved by,
+  sitemap). Browser on :8801: Annexure tab, table (Year / Number on one line on a phone), clauses.
 
 ### 2026-12-04 — Bills pages: `/bills` for Bills not yet on India Code (owner)
 - Owner asked for pages for three Bills passed by Parliament that India Code does not have yet: the Constitution

@@ -45,6 +45,8 @@ final class BillController extends Controller
             'tabs' => $this->tabs($row, ''),
             'sections' => $this->withText($row, array_slice($row['clauses'], $pager['offset'], $pager['per_page'])),
             'pager' => $pager,
+            // "BE it enacted by Parliament … as follows:—" above clause 1 (owner, 2026-12-04: the whole PDF on the site).
+            'intro' => $number === 1 ? (string) ($row['enacting_formula'] ?? '') : '',
         ], [
             'nav' => 'bills',
             'title' => $this->withPage($row['title'] . ' – Clauses and full text', $number),
@@ -66,6 +68,7 @@ final class BillController extends Controller
         $rows['Long title'] = (string) ($row['long_title'] ?? '');
         $rows['Introduced in'] = (string) ($row['house'] ?? '');
         $rows['Ministry'] = (string) ($row['ministry'] ?? '');
+        $rows['Moved by'] = (string) ($row['moved_by'] ?? '');
         foreach ((array) $row['stages'] as $stage) {
             if (is_array($stage) && ($stage['label'] ?? '') !== '') {
                 $rows[(string) $stage['label']] = format_date((string) ($stage['date'] ?? '')) ?: '–';
@@ -92,6 +95,26 @@ final class BillController extends Controller
     }
 
     /**
+     * /bills/{bill}/annexure: the Annexure of the Bill (extracts of the Acts it amends; owner, 2026-12-04), 404 when it has none.
+     */
+    public function annexure(string $bill): void
+    {
+        $row = $this->loadBill($bill, 'annexure');
+        if (($row['annexure_html'] ?? '') === '') {
+            throw new HttpError(404);
+        }
+        $this->view->page('bill-annexure', [
+            'act' => $row,
+            'tabs' => $this->tabs($row, 'annexure'),
+        ], [
+            'nav' => 'bills',
+            'title' => 'Annexure to ' . $row['title'] . ' – extracts of the Acts amended',
+            'description' => Seo::description('Annexure to ' . $row['title'] . ': the provisions of the Acts that the Bill amends, as printed with the Bill.'),
+            'type' => 'article',
+        ]);
+    }
+
+    /**
      * /bills/{bill}/clause-3: clauses have no page of their own; 301 to where the Clauses tab shows it.
      */
     public function clause(string $bill, string $clause): void
@@ -106,7 +129,7 @@ final class BillController extends Controller
     }
 
     /**
-     * bill.json, or a 301 to the Act it has become ($tab: '' or 'details'; $clause: a clause slug). 404 when there is
+     * bill.json, or a 301 to the Act it has become ($tab: '', 'details' or 'annexure' (→ the Act page); $clause: a clause slug). 404 when there is
      * no such Bill.
      *
      * @return array<string, mixed>
@@ -116,7 +139,7 @@ final class BillController extends Controller
         $bill = $this->content->bill($slug) ?? throw new HttpError(404);
         $act = $this->actOf($bill);
         if ($act !== null) {
-            $target = Url::act($act['jurisdiction'], $act['slug'], $tab);
+            $target = Url::act($act['jurisdiction'], $act['slug'], $tab === 'details' ? 'details' : '');
             if ($clause !== '') {
                 $target = $this->provisionUrl($act, (string) preg_replace('/^clause-/', 'section-', $clause)) ?? $target;
             }
@@ -142,7 +165,7 @@ final class BillController extends Controller
     }
 
     /**
-     * Clauses, Bill Details.
+     * Clauses, Bill Details, Annexure (when the Bill has one).
      *
      * @param array<string, mixed> $bill
      *
@@ -150,10 +173,14 @@ final class BillController extends Controller
      */
     private function tabs(array $bill, string $active): array
     {
-        return [
+        $tabs = [
             ['label' => 'Clauses', 'count' => count($bill['clauses']), 'url' => Url::bill($bill['slug']), 'active' => $active === ''],
             ['label' => 'Bill Details', 'count' => null, 'url' => Url::bill($bill['slug'], 'details'), 'active' => $active === 'details'],
         ];
+        if (($bill['annexure_html'] ?? '') !== '') {
+            $tabs[] = ['label' => 'Annexure', 'count' => null, 'url' => Url::bill($bill['slug'], 'annexure'), 'active' => $active === 'annexure'];
+        }
+        return $tabs;
     }
 
     /**

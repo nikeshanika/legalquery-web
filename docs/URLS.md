@@ -16,6 +16,7 @@ highlight "States" in the menu and their breadcrumb is Home › States › <Stat
 | `/bills` | Bills passed by Parliament that are not on India Code yet (owner, 2026-12-04; `content/bills/`, docs/CONTENT.md), newest first; 404 while there are none; in the menu only when there are |
 | `/bills/{bill}` · `…/page/2` | A Bill's Clauses tab (paged like an Act's Sections), with its status and which text it is ("As introduced in Lok Sabha") |
 | `/bills/{bill}/details` | Bill Details: number, House, status and dates, source, Statement of Objects and Reasons, Financial Memorandum |
+| `/bills/{bill}/annexure` | Annexure: extracts of the Acts the Bill amends, as printed with it (404 when it has none); after it is an Act → 301 to the Act page |
 | `/bills/{bill}/clause-3` | **301** to `/bills/{bill}#clause-3` (or `…/page/N#…`), like sections |
 | `/bills/{bill}…` once it is an Act | **301** to the Act's page (`bill.json` › `act`): Clauses → Sections, Details → Act Details, a clause → the section of the same number when the Act has one. `/pdf?b={bill}` → 301 to the Act's PDF |
 | `/acts/central` · `/acts/central/page/2` | All Central Acts |

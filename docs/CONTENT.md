@@ -173,8 +173,8 @@ content/bills/
 
 | File | Content |
 |---|---|
-| `index.json` | `{format: 1, bills: [...]}`, newest first. Each: `slug`, `title`, `bill_number`, `year`, `status`, `status_date` (ISO or ''), `ministry`, `clauses` (count), `act` (below) |
-| `bill.json` | `format` (1), `slug`, `title` ("The Delimitation (Second) Bill, 2026"), `act_title` (the Act it becomes, from its clause 1: "The Delimitation (Second) Act, 2026", or ''), `long_title`, `bill_number` ("159"), `year`, `house` (where it was introduced), `ministry`, `status` (plain text: "Passed by Lok Sabha"), `status_date`, `stages` (`[{label, date}]` in order: "Introduced in Lok Sabha", "Passed by Lok Sabha" …), `text_version` (which text the clauses and PDF are: "As introduced in Lok Sabha"), `source` (plain text, no URL: "Lok Sabha, Bill No. 159 of 2026"), `statement_html` (Statement of Objects and Reasons), `memorandum_html` (Financial Memorandum and other memoranda), `files` (*File entry*, `path` under `bills/<slug>/pdf/`), `clauses[]` (`slug`, `number`, `heading`, `chapter`), `act`, `last_checked_at` |
+| `index.json` | `{format: 1, bills: [...]}`, newest first. Each: `slug`, `title`, `bill_number`, `year`, `status`, `status_date` (ISO or ''), `ministry`, `clauses` (count), `annexure` (true when it has one), `act` (below) |
+| `bill.json` | `format` (1), `slug`, `title` ("The Delimitation (Second) Bill, 2026"), `act_title` (the Act it becomes, from its clause 1: "The Delimitation (Second) Act, 2026", or ''), `long_title`, `bill_number` ("159"), `year`, `house` (where it was introduced), `ministry`, `status` (plain text: "Passed by Lok Sabha"), `status_date`, `stages` (`[{label, date}]` in order: "Introduced in Lok Sabha", "Passed by Lok Sabha" …), `text_version` (which text the clauses and PDF are: "As introduced in Lok Sabha"), `source` (plain text, no URL: "Lok Sabha, Bill No. 159 of 2026"), `enacting_formula` ("BE it enacted by Parliament … as follows:—"), `moved_by` (from the back page: "Shri Amit Shah, Minister of Home Affairs and Cooperation"), `statement_html` (Statement of Objects and Reasons), `memorandum_html` (Financial Memorandum and other memoranda), `annexure_html` (the Annexure: extracts of the Acts amended, '' if none), `files` (*File entry*, `path` under `bills/<slug>/pdf/`), `clauses[]` (`slug`, `number`, `heading`, `chapter`), `act`, `last_checked_at` |
 | `clauses/<slug>.json` | `slug`, `number`, `heading`, `chapter` ("CHAPTER II – Amendments to the Government of Union Territories Act, 1963" or ''), `body_html` |
 
 - `*_html` fields are sanitised by the export like India Code HTML (the site prints them as they are).
@@ -182,7 +182,11 @@ content/bills/
 - `act`: `null`, or `{jurisdiction, slug}` once the Act is exported (India Code published it). Then every `/bills/<slug>…`
   URL is a **301** to that Act's page and the Bill leaves the list, search and sitemap; keep the folder (it can be
   just `bill.json`) so the old URLs keep redirecting.
-- The Annexure (extracts of the Acts being amended) stays in the PDF only.
+- The whole PDF is on the site (owner, 2026-12-04): the enacting formula, every clause, the Statement, the memoranda
+  and the Annexure. In `*_html`, a marginal heading is `<span class="margin-note">` at the start of its paragraph and a
+  marginal Act citation (`20 of 1963`) `<span class="margin-cite">` at its end; `<p class="omitted">` is a row of
+  `* * *` (text left out); `<h4 class="law-heading">` a centred heading; a Schedule table `<table class="law-table">`.
+  Only the cover's repeated long title and the back page's layout are left out (`moved_by` keeps who moved it).
 
 ## Slugs
 

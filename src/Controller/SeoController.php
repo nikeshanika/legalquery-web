@@ -87,6 +87,9 @@ final class SeoController extends Controller
                 $urls[] = Url::paged(Url::bill($bill['slug']), $n);
             }
             $urls[] = Url::bill($bill['slug'], 'details');
+            if (!empty($bill['annexure'])) {
+                $urls[] = Url::bill($bill['slug'], 'annexure');
+            }
         }
         foreach ($this->content->categories(Jurisdiction::DEFAULT, array_keys(ActController::TABS)) as $tab => $count) {
             for ($n = 1, $last = (int) ceil($count / $per); $n <= $last; $n++) {
