@@ -29,6 +29,12 @@ python3 -I ledger.py report --csv ledger_report.csv
 `import` is safe to repeat. A translation already in the ledger with the same files is left alone; one whose
 files differ becomes `changed` and nothing is overwritten.
 
+**Owner's project archive without PDFs** (e.g. `indiacode_rag_text_code_20261202`, run its `VERIFY_ARCHIVE.py` first):
+`python3 -I ledger.py import-text <archive>/project` adds the `draft_ready` translations the ledger does not have
+(from its `outputs/pdf_catalog/indiacode.sqlite`, opened read only). They have no PDF: `stage` copies only
+`translation.json` (+ RAG) and records `text_only_no_pdf`, so PostgreSQL gets them and the site shows nothing until a
+package with their `document.pdf` arrives.
+
 ## Send translations to the site
 
 ```bash
@@ -67,6 +73,19 @@ After the files reach the live server (owner's OK first):
 ```bash
 python3 -I ledger.py live --ids 198,2929 --note "rsync to act.legalquery.in 2026-11-26"
 ```
+
+## Report back to the owner
+
+Before asking for a new handover, send the owner the import report (IMPORT_GUIDE.txt step 8), so the next zip holds
+only new keys and new versions:
+
+```bash
+python3 -I ledger.py receipt --site ../.. --out owner_report_$(date +%F)
+```
+
+It writes `import_report.csv` (one row per key: attached / restricted_unpublished / unmatched_… with the reason),
+`received_keys.txt` and `summary.json`. Add a short `README.txt` for the owner (see `owner_report_2026-12-02/`). `owner_report_*` and `owner_request_*`
+(folders and their archives) stay on this machine: `.gitignore`, as the repository is public.
 
 ## Status
 

@@ -167,6 +167,27 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   "ICC is not defined" on every page — from `templates/layout.php` on origin/main, not from this change.
 - Branch `bills-2026` (worktree `../legalquery-web-bills`), from origin/main, without the unpushed commits of local main.
 
+### 2026-12-03 — 300 new translations loaded into PostgreSQL as text only (no PDF yet)
+- Owner's archive `indiacode_rag_text_code_20261202` (project backup, **no PDFs**; `.tar.gz` SHA-256 matches its `.sha256`,
+  `VERIFY_ARCHIVE.py` → "PASS: 381897 files match the archive manifest"). Its database has 2,668 `draft_ready`
+  translations: the 2,349 we have (same PDF SHA-256) and 319 new (bn 138, mr 100, gu 81), all Central Acts.
+- User asked to put the translations' data into PostgreSQL. `tools/translation-ledger/ledger.py import-text PROJECT`
+  (new) adds them from the archive's database (read only, `pdf_catalog` for record UUID / jurisdiction, which matches the
+  ledger for all 2,349 old ones) and `translation.json` / `document.rag.json`; `pdf_package_path` is empty. `stage` then
+  copies only the text into `translations/<sha>/<lang>/v1/` and records `text_only_no_pdf`.
+- Reviewed before loading: every page of all 319 translated, none empty, target script throughout, no India Code web
+  address; 14 pages flagged by the owner's numeric check are printed folio numbers (owner's scan review).
+- The site shows nothing new: it lists a translation only when its folder has `document.pdf` (`Content::aiNewest`).
+  Request to the owner for the PDFs: `tools/translation-ledger/owner_request_2026-12-03/`.
+- Checks: `import-text` → 319 new, 2349 already in the ledger, 0 changed; `match` → 300 matched (19 unmatched: source
+  PDF not on the site; the same match also blocked 180 older State drafts whose Acts were newly exported); `stage` → 300
+  staged, no PDF, SHA-256 ok; `./dev.sh load` → translations_seen 859, loaded 300, unchanged 559, without Act 0,
+  chunks_written 31674; PostgreSQL bn 538, gu 83, hi 101, mr 100, …; `php tests/run.php` → 216 checks passed; lqai
+  `pytest tests/test_translations.py` → 8 passed; local page of the Central Educational Institutions Act shows bn-ai and
+  hi-ai, not the text-only mr. Not on the live server. Committed 2026-12-04 (`ledger.py` `import-text`, `receipt`; README).
+- 2026-12-04: `owner_report_*` and `owner_request_*` (folders, `.zip`, `.tar.gz`) are in `.gitignore`: what we send the
+  owner stays on this machine, as the GitHub repository is public (owner).
+
 ### 2026-12-03 — Amendments of 61 Central Acts refreshed; all amendments now equal India Code
 - Owner: "Haan, chalao". The scraper re-fetched the 61 Central Acts whose amendments had changed on India Code since
   their crawl (99 new amendment items, 4 no longer listed) and exported them (`export-web --record-id`, 61 exported,

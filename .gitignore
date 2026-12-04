@@ -20,3 +20,6 @@
 /tools/translation-ledger/__pycache__/
 /tools/translation-ledger/ledger_report.csv
 /tools/translation-ledger/exported_translations.csv
+# Reports and requests sent to the owner (and their .zip / .tar.gz): kept locally, not in git (the repo is public).
+/tools/translation-ledger/owner_report_*
+/tools/translation-ledger/owner_request_*
