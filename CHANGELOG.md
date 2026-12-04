@@ -91,6 +91,20 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## History
 
+### 2026-12-04 — Bills: every page checked against its PDF; Annexure tables fixed (owner)
+- Owner asked to validate all three Bill pages against their PDFs: all content from the PDF, no clause or text missing.
+- Check (scratchpad `bill_validate.py`, independent of the extractor): every word of each PDF (pdftotext boxes, page
+  and margin line numbers dropped, small capitals and broken words joined) against the live pages' text in order
+  (Clauses page, Bill Details, Annexure), both ways: what the PDF has and the site does not, and what the site shows
+  that is not in the PDF.
+- Found and fixed (Union Territories Laws Bill, Annexure): the entry table of section 14(10) of the Jammu and Kashmir
+  Reorganisation Act ("1 … 7 / ‘‘3. Jammu and Kashmir | 90 | 7 | 9 | 90 | 7 | 9”.") was scrambled (column 2 lost);
+  now a table (`law-table-numbered`). The Schedule table's "(1) (2) (3) (4)" row was left out; now a second head row.
+  CSS `site.css?v=86`.
+- Result: clauses 9 / 14 / 24, numbered 1…N in order, as in the PDFs. Not on the site: only the cover's and back
+  page's "As introduced in Lok Sabha / Bill No. … / A BILL / LOK SABHA" (the page shows them as the note and Bill No.)
+  and a printed rule. Text on the site that is not in the PDF: none (the "Clause N" labels and tab names aside).
+
 ### 2026-12-04 — Bills: every clause on one page; chapter titles (owner)
 - Owner: clauses 21 and 22 of the Union Territories Laws Bill were not on its page. They were on `/page/2` (20 clauses a
   page, like Sections) and easy to miss. A Bill now shows every clause on one page (`BillController::PER_PAGE` = 300;

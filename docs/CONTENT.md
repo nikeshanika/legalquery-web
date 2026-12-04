@@ -185,7 +185,7 @@ content/bills/
 - The whole PDF is on the site (owner, 2026-12-04): the enacting formula, every clause, the Statement, the memoranda
   and the Annexure. In `*_html`, a marginal heading is `<span class="margin-note">` at the start of its paragraph and a
   marginal Act citation (`20 of 1963`) `<span class="margin-cite">` at its end; `<p class="omitted">` is a row of
-  `* * *` (text left out); `<h4 class="law-heading">` a centred heading; a Schedule table `<table class="law-table">`.
+  `* * *` (text left out); `<h4 class="law-heading">` a centred heading; a Schedule table `<table class="law-table">` (its "(1) (2) (3) (4)" column numbers a second head row `tr.col-numbers`); a small table whose columns are numbered 1 2 3 … `<table class="law-table law-table-numbered">`.
   Only the cover's repeated long title and the back page's layout are left out (`moved_by` keeps who moved it).
 
 ## Slugs
