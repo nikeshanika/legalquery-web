@@ -44,7 +44,8 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## Pending
 
-- Bills (2026-12-04): the scraper project must write `content/bills/` (docs/CONTENT.md › Bills) from the owner's three
+- Bills (2026-12-04): before going live, the owner gives each Bill's real status and dates (`bill.json` › `status`,
+  `status_date`, `stages`: now "PREVIEW – status to be confirmed", no dates). Later the scraper project must write `content/bills/` (docs/CONTENT.md › Bills) from the owner's three
   PDFs: the whole text (enacting formula, clauses, chapters, Statement, memoranda, Annexure with marginal notes and
   tables; a working extractor from `pdftotext -bbox-layout` is in this session's scratchpad, to move there), and a record per Bill
   (status, stage dates, ministry) that the owner confirms. Owner to approve the Bill note's wording and say whether to
@@ -90,6 +91,18 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   PDF thumbnails, State Acts when the scraper has them.
 
 ## History
+
+### 2026-12-04 — Bills: `content/bills/` from the preview extractor (owner's OK)
+- Owner chose to go live with the preview extraction rather than wait for the scraper export: one-time exception to
+  "only the scraper writes `content/`". `content/bills/` (55 files, 1.3 MB: `index.json`, `search.json`, 3 × `bill.json`,
+  9 + 14 + 24 clause files, the 3 PDFs, same sha256 as the owner's) written by `tools/bills/run_all.sh` (extractor
+  `tools/bills/bill_extract.py`, checks `bill_verify.py` and `bill_validate.py`), to be replaced by the scraper's export.
+- Deploy (not done): code by `git pull`; content: only `rsync -avH content/bills/ …/content/bills/`. Not
+  `manifest.json` (it lists West Bengal, Rajasthan, Chhattisgarh, which are not live), not `files/`, not `slugs.json`
+  (the site does not read it), no other folder, no `--delete` on `content/`. On act.legalquery.in (checked 2026-12-04)
+  Kerala and Assam are already live; West Bengal, Rajasthan and Chhattisgarh 404.
+- Checked against the PDFs from the real `content/` through the dev tunnel: clauses 9 / 14 / 24 in order; not on the
+  site only the cover and back page lines; nothing on the site that is not in the PDF.
 
 ### 2026-12-04 — Bills: every page checked against its PDF; Annexure tables fixed (owner)
 - Owner asked to validate all three Bill pages against their PDFs: all content from the PDF, no clause or text missing.
