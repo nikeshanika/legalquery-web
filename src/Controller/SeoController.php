@@ -76,6 +76,18 @@ final class SeoController extends Controller
                 }
             }
         }
+        // Bills not yet on India Code (owner, 2026-12-04): the list, each Bill's Clauses pages and Details.
+        $bills = $this->content->bills();
+        if ($bills) {
+            $urls[] = Url::bills();
+        }
+        foreach ($bills as $bill) {
+            $urls[] = Url::bill($bill['slug']);
+            for ($n = 2, $last = (int) ceil((int) ($bill['clauses'] ?? 0) / $per); $n <= $last; $n++) {
+                $urls[] = Url::paged(Url::bill($bill['slug']), $n);
+            }
+            $urls[] = Url::bill($bill['slug'], 'details');
+        }
         foreach ($this->content->categories(Jurisdiction::DEFAULT, array_keys(ActController::TABS)) as $tab => $count) {
             for ($n = 1, $last = (int) ceil($count / $per); $n <= $last; $n++) {
                 $urls[] = Url::paged(Url::category($tab), $n);

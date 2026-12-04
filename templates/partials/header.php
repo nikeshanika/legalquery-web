@@ -18,6 +18,8 @@ $menu = [
     ['Home', Url::home(), 'home'],
     [Jurisdiction::name(Jurisdiction::DEFAULT), Url::actList(Jurisdiction::DEFAULT), 'acts'],
     ...(count(Jurisdiction::codes()) > 1 ? [['States', Url::states(), 'states']] : []),
+    // Bills not yet on India Code (owner, 2026-12-04), only while there are some.
+    ...($view->bills ? [['Bills', Url::bills(), 'bills']] : []),
     ['Search', Url::search(), 'search'],
 ];
 ?>

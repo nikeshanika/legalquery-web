@@ -2,6 +2,10 @@
 # slugs.json stays in git: it keeps published URLs the same even if content/ is lost.
 /content/*
 !/content/slugs.json
+# Bills (docs/CONTENT.md › Bills): only their slugs.json is in git.
+!/content/bills/
+/content/bills/*
+!/content/bills/slugs.json
 
 # AI translation files, copied here by tools/translation-ledger (ledger.py stage). Not in git, like content/.
 /translations/

@@ -604,5 +604,122 @@ foreach (array_merge(glob("$dl/$base/pdf/*", GLOB_ONLYDIR) ?: [], ["$dl/$base/pd
 
 check('tidy text', tidy_text("7 \n \n\nTHE FIRST SCHEDULE \n\n\n \n1.   Act  \n \n "), "7\n\nTHE FIRST SCHEDULE\n\n1.   Act");
 
+// ---- Bills not yet on India Code (owner, 2026-12-04; content/bills/) ----
+check('route bills', route('/bills'), 'BillController::index []');
+check('route bill', route('/bills/delimitation-second-bill-2026'), 'BillController::clauses {"bill":"delimitation-second-bill-2026"}');
+check('route bill page', route('/bills/x-bill-2026/page/2'), 'BillController::clauses {"bill":"x-bill-2026","page":"2"}');
+check('route bill details', route('/bills/x-bill-2026/details'), 'BillController::details {"bill":"x-bill-2026"}');
+check('route bill clause', route('/bills/x-bill-2026/clause-2a'), 'BillController::clause {"bill":"x-bill-2026","clause":"clause-2a"}');
+check('route bill unknown tab', route('/bills/x-bill-2026/rules'), null);
+check('bill urls', [Url::bills(), Url::bill('x-bill-2026'), Url::bill('x-bill-2026', 'details'), Url::clause('x-bill-2026', 'clause-21', 2), Url::billPdf('x-bill-2026'), Url::billPdf('x-bill-2026', 'hi', true)],
+    ['/bills', '/bills/x-bill-2026', '/bills/x-bill-2026/details', '/bills/x-bill-2026/page/2#clause-21', '/pdf?b=x-bill-2026', '/pdf?b=x-bill-2026&v=hi&download=1']);
+check('clause label', [provision_label(['kind' => 'CLAUSE', 'number' => '2A']), provision_label(['kind' => 'CLAUSE'])], ['Clause 2A', 'Clause']);
+
+// A content/ with one Central Act, a Bill with 22 clauses in two chapters and an English + Hindi PDF, and a Bill that
+// has become that Act (`act` set).
+$bd = sys_get_temp_dir() . '/lqw-bills-' . bin2hex(random_bytes(4));
+$live = 'test-second-bill-2026';
+$moved = 'test-act-bill-2026';
+foreach (["central/acts/test-act-2026/sections", "bills/$live/clauses", "bills/$live/pdf", "bills/$moved", 'files'] as $folder) {
+    @mkdir("$bd/$folder", 0777, true);
+}
+file_put_contents("$bd/manifest.json", json_encode(['format' => 3, 'jurisdictions' => [['code' => 'central', 'name' => 'CENTRAL']]]));
+file_put_contents("$bd/central/index.json", json_encode(['format' => 3, 'acts' => [['slug' => 'test-act-2026', 'jurisdiction' => 'central', 'title' => 'The Test Act, 2026', 'act_number' => '5', 'year' => '2026', 'enactment_date' => '', 'ministry' => '', 'sections' => 2, 'schedules' => 0, 'tabs' => []]]]));
+file_put_contents("$bd/central/acts/test-act-2026/act.json", json_encode(['format' => 3, 'slug' => 'test-act-2026', 'title' => 'The Test Act, 2026', 'year' => '2026', 'act_number' => '5', 'files' => [],
+    'sections' => [['slug' => 'section-1', 'number' => '1', 'heading' => 'Short title', 'docs' => 0], ['slug' => 'section-2', 'number' => '2', 'heading' => 'Definitions', 'docs' => 0]], 'schedules' => [], 'tabs' => []]));
+$billPdfs = ['en' => "bills/$live/pdf/Bill-7-2026.pdf", 'hi' => "bills/$live/pdf/Bill-7-2026-hindi.pdf"];
+$billFiles = [];
+foreach ($billPdfs as $lang => $rel) {
+    file_put_contents("$bd/$rel", $tinyPdf("Bill $lang"));
+    $billFiles[] = ['filename' => basename($rel), 'language' => $lang, 'size' => filesize("$bd/$rel"), 'sha256' => hash_file('sha256', "$bd/$rel"), 'path' => $rel];
+}
+$clauses = [];
+for ($n = 1; $n <= 22; $n++) {
+    $c = ['slug' => "clause-$n", 'number' => (string) $n, 'heading' => $n === 22 ? 'Delimitation of constituencies' : "Heading $n", 'chapter' => $n <= 1 ? 'CHAPTER I – Preliminary' : 'CHAPTER II – Amendments to the Test Act, 2026'];
+    $clauses[] = $c;
+    file_put_contents("$bd/bills/$live/clauses/clause-$n.json", json_encode($c + ['body_html' => "<p>Text of clause $n.</p>"]));
+}
+$liveBill = ['format' => 1, 'slug' => $live, 'title' => 'The Test (Second) Bill, 2026', 'act_title' => 'The Test (Second) Act, 2026', 'long_title' => 'to amend the Test Act, 2026.',
+    'bill_number' => '7', 'year' => '2026', 'house' => 'Lok Sabha', 'ministry' => 'Ministry of Home Affairs', 'status' => 'Passed by Lok Sabha', 'status_date' => '2026-12-01',
+    'stages' => [['label' => 'Introduced in Lok Sabha', 'date' => '2026-11-30'], ['label' => 'Passed by Lok Sabha', 'date' => '2026-12-01']],
+    'text_version' => 'As introduced in Lok Sabha', 'source' => 'Lok Sabha, Bill No. 7 of 2026', 'statement_html' => '<p>Objects <b>and</b> reasons.</p>', 'memorandum_html' => '',
+    'files' => $billFiles, 'clauses' => $clauses, 'act' => null, 'last_checked_at' => '2026-12-04T00:00:00Z'];
+file_put_contents("$bd/bills/$live/bill.json", json_encode($liveBill));
+file_put_contents("$bd/bills/$moved/bill.json", json_encode(['format' => 1, 'title' => 'The Test Bill, 2026', 'act' => ['jurisdiction' => 'central', 'slug' => 'test-act-2026']]));
+$row = static fn(array $b): array => array_intersect_key($b, array_flip(['slug', 'title', 'bill_number', 'year', 'status', 'status_date', 'ministry', 'act'])) + ['clauses' => count($b['clauses'] ?? [])];
+file_put_contents("$bd/bills/index.json", json_encode(['format' => 1, 'bills' => [$row($liveBill), $row(['slug' => $moved, 'title' => 'The Test Bill, 2026', 'act' => ['jurisdiction' => 'central', 'slug' => 'test-act-2026']])]]));
+file_put_contents("$bd/bills/search.json", json_encode(array_map(static fn(array $c): array => [$live, $c['slug'], 'Clause ' . $c['number'], $c['heading']], $clauses)));
+
+$bc = new Content($bd);
+check('bills: listed, the moved one left out', array_column($bc->bills(), 'slug'), [$live]);
+check('bills: all, for redirects', array_column($bc->bills(true), 'slug'), [$live, $moved]);
+check('bill pdf path stays in its folder', [
+    $bc->billPdfPath($live, $billFiles[0]) === "$bd/{$billPdfs['en']}",
+    $bc->billPdfPath($live, ['path' => "bills/$live/pdf/../bill.json"]),
+    $bc->billPdfPath($live, ['path' => "bills/other-bill/pdf/Bill-7-2026.pdf"]),
+    $bc->billPdfPath($live, ['path' => "central/acts/test-act-2026/act.json"]),
+], [true, null, null, null]);
+check('bill pdf choices', array_map(static fn(array $c): array => [$c['v'], $c['href'], $c['name']], LegalQueryWeb\ActPdf::billChoices($bc->bill($live))),
+    [['', "/pdf?b=$live", $live], ['hi', "/pdf?b=$live&v=hi", "$live-hindi"]]);
+
+// Redirects, in process (BillController throws them before anything is printed).
+$billCtl = static function (string $method, string ...$args) use ($bc): string {
+    Jurisdiction::register($bc->jurisdictions());
+    $view = new LegalQueryWeb\View(dirname(__DIR__) . '/templates', ['site_name' => 'LQ', 'site_url' => 'https://example.org', 'per_page' => 20], '/');
+    try {
+        (new LegalQueryWeb\Controller\BillController($bc, $view, ['per_page' => 20], []))->$method(...$args);
+    } catch (Redirect $r) {
+        return "$r->status $r->location";
+    } catch (HttpError $e) {
+        return (string) $e->status;
+    }
+    return 'page';
+};
+check('bill clause: 301 to its page', [$billCtl('clause', $live, 'clause-21'), $billCtl('clause', $live, 'clause-3'), $billCtl('clause', $live, 'clause-99')],
+    ["301 /bills/$live/page/2#clause-21", "301 /bills/$live#clause-3", '404']);
+check('bill that is an Act: 301 to the Act', [$billCtl('clauses', $moved), $billCtl('details', $moved), $billCtl('clause', $moved, 'clause-2'), $billCtl('clause', $moved, 'clause-9')],
+    ['301 /acts/central/test-act-2026', '301 /acts/central/test-act-2026/details', '301 /acts/central/test-act-2026#section-2', '301 /acts/central/test-act-2026']);
+check('unknown bill: 404', $billCtl('clauses', 'no-such-bill-2026'), '404');
+
+// Pages, each in a PHP process of its own (as $dlRun above).
+$billRun = static function (string $uri, bool $gate = true) use ($bd): string {
+    $code = 'require ' . var_export(dirname(__DIR__) . '/src/bootstrap.php', true) . ';'
+        . ' parse_str((string) parse_url($argv[1], PHP_URL_QUERY), $_GET); $_SERVER["REQUEST_METHOD"] = "GET"; $_SERVER["REQUEST_URI"] = $argv[1];'
+        . ' (new LegalQueryWeb\App(["content_dir" => $argv[2], "site_url" => "https://example.org", "site_name" => "LQ",'
+        . ' "per_page" => 20, "pdf_captcha" => $argv[3] === "1", "pdf_captcha_secret" => str_repeat("s", 32)]))->run("GET", $argv[1]);';
+    return (string) shell_exec(implode(' ', array_map('escapeshellarg', [PHP_BINARY, '-r', $code, $uri, $bd, $gate ? '1' : '0'])) . ' 2>/dev/null');
+};
+$list = $billRun('/bills');
+check('bills list: the live Bill only, menu links Bills', [str_contains($list, "href=\"/bills/$live\""), str_contains($list, $moved), str_contains($list, '<a href="/bills" class="active"')], [true, false, true]);
+$html = $billRun("/bills/$live");
+check('bill page: title, note, chapters, first 20 clauses, PDF link', [
+    str_contains($html, '<h1>The Test (Second) Bill, 2026</h1>'),
+    str_contains($html, 'This is a Bill, not yet a published Act.') && str_contains($html, 'as introduced in Lok Sabha') && str_contains($html, 'Source: Lok Sabha, Bill No. 7 of 2026.'),
+    substr_count($html, 'class="sec-chapter"'),
+    str_contains($html, 'id="clause-20"'), str_contains($html, 'id="clause-21"'),
+    str_contains($html, 'Text of clause 1.'),
+    str_contains($html, "href=\"/pdf?b=$live\""),
+    str_contains($html, '"legislationType":"Bill"'),
+    str_contains($html, 'indiacode'),
+], [true, true, 2, true, false, true, true, true, false]);
+$html = $billRun("/bills/$live/page/2");
+check('bill page 2: clauses 21-22, chapter repeated', [str_contains($html, 'id="clause-21"'), str_contains($html, 'id="clause-1"'), substr_count($html, 'class="sec-chapter"')], [true, false, 1]);
+$html = $billRun("/bills/$live/details");
+check('bill details: stages, statement', [str_contains($html, '<th scope="row">Passed by Lok Sabha</th><td>1 Dec 2026</td>'), str_contains($html, '<p>Objects <b>and</b> reasons.</p>'), str_contains($html, 'Financial Memorandum')], [true, true, false]);
+$p = $page($billRun("/pdf?b=$live"));
+check('bill pdf download page', [$p['title'], $p['lang'], $p['rows']['Bill No.'] ?? null, $p['back'], $p['others']], ['The Test (Second) Bill, 2026', 'en', '7 of 2026', "/bills/$live", ["/pdf?b=$live&v=hi" => 'hi']]);
+check('bill pdf served without the question', str_starts_with($billRun("/pdf?b=$live&v=hi", false), (string) file_get_contents("$bd/{$billPdfs['hi']}")), true);
+check('bill pdf: act parameters, unknown language: 404', array_map(static fn(string $u): bool => str_contains($billRun($u), 'Page not found'),
+    ["/pdf?b=$live&j=central", "/pdf?b=$live&v=gu", '/pdf?b=no-such-bill'], ), [true, true, true]);
+$html = $billRun('/search?q=delimitation');
+check('search finds a clause heading', str_contains($html, "href=\"/bills/$live/page/2#clause-22\""), true);
+check('search finds a Bill by title', str_contains($billRun('/search?q=test+second+bill'), "href=\"/bills/$live\""), true);
+$map = $billRun('/sitemap.xml');
+check('sitemap: bills, pages, details; not the moved one', [str_contains($map, '<loc>https://example.org/bills</loc>'), str_contains($map, "/bills/$live/page/2<"), str_contains($map, "/bills/$live/details<"), str_contains($map, $moved)], [true, true, true, false]);
+check('home: new Bills box', str_contains($billRun('/'), 'New Bills passed by Parliament'), true);
+exec('rm -rf ' . escapeshellarg("$bd/bills"));
+check('no bills folder: no menu link, /bills 404', [str_contains($billRun('/'), 'href="/bills"'), str_contains($billRun('/bills'), 'Page not found')], [false, true]);
+exec('rm -rf ' . escapeshellarg($bd));
+
 echo $failures ? "\n$failures of $count checks failed\n" : "$count checks passed\n";
 exit($failures ? 1 : 0);

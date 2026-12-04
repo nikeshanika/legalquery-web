@@ -69,8 +69,10 @@ function provision_label(array $item): string
     if (($item['kind'] ?? 'SECTION') === 'SCHEDULE') {
         return ucwords(str_replace('-', ' ', (string) $item['slug']));
     }
+    // A Bill's clauses (owner, 2026-12-04).
+    $noun = ($item['kind'] ?? 'SECTION') === 'CLAUSE' ? 'Clause' : 'Section';
     $number = trim((string) ($item['number'] ?? ''));
-    return $number !== '' ? "Section $number" : 'Section';
+    return $number !== '' ? "$noun $number" : $noun;
 }
 
 /**

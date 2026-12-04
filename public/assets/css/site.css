@@ -105,6 +105,7 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
 .kicker { margin:0 0 4px; font-size:13px; color:var(--muted); }
 .kicker a { color:inherit; }
 .data-warn { background:var(--warn-bg); border:1px solid var(--warn-rule); padding:8px 12px; font-size:14.5px; margin:0 0 14px; }
+.bill-note { line-height:1.5; }
 
 /* breadcrumb */
 .crumbs { font-size:13.5px; color:var(--muted); margin:18px 0 4px; }
@@ -372,6 +373,8 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
 .toc .n { flex:none; min-width:30px; color:var(--muted); }
 .sec-list { border-top:1px solid var(--rule-light); }
 .sec-list-head { display:none; }
+/* a Bill's chapter heading between its clauses (owner, 2026-12-04) */
+.sec-chapter { font-family:var(--serif); font-weight:400; font-size:18px; margin:0; padding:18px 0 6px; border-bottom:1px solid var(--rule-light); }
 .sec { border-bottom:1px solid var(--rule-light); scroll-margin-top:14px; }
 .sec > summary { display:flex; gap:12px; align-items:baseline; padding:10px 0; cursor:pointer; list-style:none; }
 .sec > summary::-webkit-details-marker { display:none; }

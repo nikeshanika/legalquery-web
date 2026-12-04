@@ -6,6 +6,7 @@ namespace LegalQueryWeb;
 
 use LegalQueryWeb\Controller\ActController;
 use LegalQueryWeb\Controller\ActListController;
+use LegalQueryWeb\Controller\BillController;
 use LegalQueryWeb\Controller\CategoryController;
 use LegalQueryWeb\Controller\FileController;
 use LegalQueryWeb\Controller\HomeController;
@@ -37,6 +38,10 @@ final class Router
             ['#^/acts$#', [HomeController::class, 'acts']],
             ['#^/search' . self::PAGE . '$#', [SearchController::class, 'index']],
             ['#^/states$#', [StatesController::class, 'index']],
+            ['#^/bills$#', [BillController::class, 'index']],
+            ['#^/bills/(?<bill>[a-z0-9]+(?:-[a-z0-9]+)*)' . self::PAGE . '$#', [BillController::class, 'clauses']],
+            ['#^/bills/(?<bill>[a-z0-9]+(?:-[a-z0-9]+)*)/details$#', [BillController::class, 'details']],
+            ['#^/bills/(?<bill>[a-z0-9]+(?:-[a-z0-9]+)*)/(?<clause>clause-[a-z0-9-]+)$#', [BillController::class, 'clause']],
             ['#^/(?<page>' . implode('|', array_keys(PageController::PAGES)) . ')$#', [PageController::class, 'show']],
             ['#^/sitemap\.xml$#', [SeoController::class, 'sitemap']],
             ['#^/sitemap-(?<part>\d+)\.xml$#', [SeoController::class, 'sitemapPart']],

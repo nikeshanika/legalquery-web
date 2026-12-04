@@ -44,6 +44,11 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## Pending
 
+- Bills (2026-12-04): the scraper project must write `content/bills/` (docs/CONTENT.md › Bills) from the owner's three
+  PDFs: clause text and headings, chapters, Statement of Objects and Reasons, Financial Memorandum, and a record per Bill
+  (status, stage dates, ministry) that the owner confirms. Owner to approve the Bill note's wording and say whether to
+  publish the "as introduced" text or wait for the passed / Gazette text. `/lib/icc-common.js` (layout.php) is a 404.
+
 - SEO, scraper export (found 2026-11-19): (1) some Acts have **another Act's summary** (e.g.
   `rajiv-gandhi-national-institute-of-youth-development-act-2012` shows the POCSO Act summary,
   `maintenance-and-welfare-of-parents-and-senior-citizens-act-2007` the Indian Maritime University one) → wrong text and
@@ -84,6 +89,33 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   PDF thumbnails, State Acts when the scraper has them.
 
 ## History
+
+### 2026-12-04 — Bills pages: `/bills` for Bills not yet on India Code (owner)
+- Owner asked for pages for three Bills passed by Parliament that India Code does not have yet: the Constitution
+  (One Hundred and Thirty-second Amendment) Bill, 2026 (Bill No. 158), the Delimitation (Second) Bill, 2026 (No. 159)
+  and the Union Territories Laws (Amendment) Second Bill, 2026 (No. 160). Their PDFs (owner's `3 New Acts` folder) are
+  the Bills **as introduced in Lok Sabha**, not the passed or Gazette text.
+- New content folder `content/bills/` (docs/CONTENT.md › Bills): `index.json`, `search.json`, one folder per Bill with
+  `bill.json`, `clauses/`, `pdf/`; only `content/bills/slugs.json` in git (`.gitignore`). Written by the scraper's export
+  (not done yet, see Pending); it touches no other content file, so it can be deployed alone with rsync.
+- Site (docs/URLS.md): `/bills` (list; 404 and no menu link while there are none), `/bills/{bill}` (Clauses, paged like
+  Sections, chapter headings), `/bills/{bill}/details` (number, House, stages, status, source, Statement of Objects and
+  Reasons, Financial Memorandum), `/bills/{bill}/clause-N` → 301 to the clause, PDF `/pdf?b={bill}[&v=…]` with the
+  usual download page. A note on every Bill page: a Bill, not a published Act; which text is shown; status; source
+  (plain text from `bill.json`, no URL). "Bills" in the menu, a "New Bills passed by Parliament" box on the home page,
+  Bills and clause headings in search, Bill pages in the sitemap, JSON-LD `Legislation` with `legislationType: Bill`.
+- When India Code publishes the Act and the export has it, `bill.json` › `act` = `{jurisdiction, slug}`: every Bill URL
+  301s to the Act (clause-N → section-N when the Act has it; the PDF to the Act's PDF) and the Bill leaves the list,
+  search and sitemap. No code change needed then.
+- Reused for Bills: `act-sections.php` (`head`, `kind` CLAUSE), `provision-list.php` (chapter rows), `provision-body.php`,
+  `act-pdfs.php` (`choices`), `provision_label()` ("Clause 2A"), `ActPdf::billChoices`. CSS `.sec-chapter`, `.bill-note`
+  (`site.css?v=84`).
+- Checks: `php -l` on every PHP file: ok. `php tests/run.php`: 243 checks passed (27 new: routes, URLs, redirects,
+  pages, download page, PDF path kept in the Bill's folder, search, sitemap, home, no `bills/` folder). Browser preview
+  on :8801 with the real `content/` (linked, not changed) plus a sample Bill from the Delimitation PDF in the scratchpad:
+  list, Clauses, Details, download page, search and the clause redirect worked. Console: `/lib/icc-common.js` 404 and
+  "ICC is not defined" on every page — from `templates/layout.php` on origin/main, not from this change.
+- Branch `bills-2026` (worktree `../legalquery-web-bills`), from origin/main, without the unpushed commits of local main.
 
 ### 2026-12-01 — dev.sh finds the PostgreSQL project as `../lqai` (owner renamed the folder)
 - The folder `legalquery-ai` is now `lqai`: `dev.sh` `LQAI_DIR` default `$ROOT/../lqai`, README. Without it `./dev.sh load` would skip the load

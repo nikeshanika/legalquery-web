@@ -11,11 +11,12 @@
  *
  * @var LegalQueryWeb\View $view
  * @var array<string, mixed> $act act.json
+ * @var list<array<string, mixed>>|null $choices the PDFs, if not the Act's (a Bill's: ActPdf::billChoices)
  */
 use LegalQueryWeb\ActPdf;
 use LegalQueryWeb\Url;
 
-$choices = ActPdf::choices($act);
+$choices ??= ActPdf::choices($act);
 if (!$choices) {
     return;
 }

@@ -6,13 +6,17 @@
  * @var LegalQueryWeb\View $view
  * @var array<string, mixed> $act
  * @var list<array<string, mixed>> $list
- * @var string $kind SECTION or SCHEDULE
+ * @var string $kind SECTION, SCHEDULE or CLAUSE (a Bill's; a clause's `chapter` starts a chapter heading row)
  */
+$chapter = '';
 ?>
 <div class="sec-list" data-sections>
-  <div class="sec-list-head"><?= $kind === 'SCHEDULE' ? 'Schedule' : 'Section' ?></div>
+  <div class="sec-list-head"><?= ['SCHEDULE' => 'Schedule', 'CLAUSE' => 'Clause'][$kind] ?? 'Section' ?></div>
 <?php foreach ($list as $item): ?>
 <?php $item['kind'] = $kind; $label = provision_label($item); ?>
+<?php if (($item['chapter'] ?? '') !== '' && $item['chapter'] !== $chapter): $chapter = (string) $item['chapter']; ?>
+  <h3 class="sec-chapter"><?= e($chapter) ?></h3>
+<?php endif; ?>
   <details class="sec" id="<?= e($item['slug']) ?>">
     <summary>
       <span class="badge<?= $kind === 'SCHEDULE' ? ' gold' : '' ?>"><?= e($label) ?></span>
@@ -30,6 +34,8 @@
 <?php if (!$list): ?>
 <?php if ($kind === 'SCHEDULE'): ?>
   <p class="empty pad">No schedules.</p>
+<?php elseif ($kind === 'CLAUSE'): ?>
+  <p class="empty pad">The full text is in the Bill's PDF.</p>
 <?php else: ?>
 <?php if (array_filter($act['files'] ?? [], static fn(array $f): bool => isset($f['sha256']))): ?>
   <p class="empty pad">The full text is in the Act's PDF.</p>

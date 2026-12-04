@@ -79,6 +79,38 @@ final class Url
     }
 
     /**
+     * Bills not yet on India Code (owner, 2026-12-04): /bills.
+     */
+    public static function bills(): string
+    {
+        return '/bills';
+    }
+
+    /**
+     * A Bill page or its tab: /bills/{bill}, /bills/{bill}/details.
+     */
+    public static function bill(string $slug, string $tab = ''): string
+    {
+        return self::bills() . '/' . rawurlencode($slug) . ($tab !== '' ? '/' . rawurlencode($tab) : '');
+    }
+
+    /**
+     * Where a clause is shown: the Bill's Clauses page N plus #clause-3 (like Url::provision).
+     */
+    public static function clause(string $bill, string $slug, int $page = 1): string
+    {
+        return self::paged(self::bill($bill), $page) . '#' . rawurlencode($slug);
+    }
+
+    /**
+     * A Bill's PDF / download page: /pdf?b={bill}[&v={language}] (ActPdf::billChoices).
+     */
+    public static function billPdf(string $bill, string $v = '', bool $download = false): string
+    {
+        return self::pdfQuery(['b' => $bill, 'v' => $v], $download);
+    }
+
+    /**
      * Page N of a paged list: page 1 is the plain URL, then .../page/N.
      *
      * @param array<string, string> $query

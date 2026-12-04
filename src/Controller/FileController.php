@@ -49,6 +49,10 @@ final class FileController extends Controller
         $param = fn(string $key): string => is_string($this->query[$key] ?? null) ? $this->query[$key] : '';
         [$j, $a, $d, $s, $f, $v] = [$param('j'), $param('a'), $param('d'), $param('s'), $param('f'), $param('v')];
         $download = $param('download') === '1';
+        if ($param('b') !== '') {
+            $this->billPdf($param('b'), $v, $download, [$j, $a, $d, $s, $f]);
+            return;
+        }
         if (!Jurisdiction::exists($j) || !preg_match(self::SLUG, $a)) {
             throw new HttpError(404);
         }
@@ -102,6 +106,59 @@ final class FileController extends Controller
         $name = $file['name'] . '.pdf';
         // The PDF behind a URL can change with a new export: revalidate, by checksum.
         $this->send($path, $name, $this->canonicalOf($act, $file), $download, 'public, max-age=86400', self::etag((string) $file['sha256']), $self, $this->info($path, $name, $act, $file));
+    }
+
+    /**
+     * /pdf?b={bill}[&v={language}]: a Bill's PDF (owner, 2026-12-04; ActPdf::billChoices). Once the Bill is an exported
+     * Act, a 301 to that Act's PDF.
+     *
+     * @param list<string> $actParams j, a, d, s, f: must all be empty
+     */
+    private function billPdf(string $b, string $v, bool $download, array $actParams): void
+    {
+        if (array_filter($actParams, static fn(string $p): bool => $p !== '') || !preg_match(self::SLUG, $b)
+            || ($v !== '' && !preg_match('/^[a-z]{2,3}(?:-[1-9]\d*)?$/', $v))) {
+            throw new HttpError(404);
+        }
+        $bill = $this->content->bill($b) ?? throw new HttpError(404);
+        $bills = new BillController($this->content, $this->view, $this->config, $this->query);
+        $act = $bills->actOf($bill);
+        if ($act !== null) {
+            $first = ActPdf::choices($act)[0] ?? null;
+            throw new Redirect(Url::withDownload($first !== null ? (string) $first['href'] : Url::act((string) $act['jurisdiction'], (string) $act['slug']), $download), 301);
+        }
+        $choices = ActPdf::billChoices($bill);
+        $file = null;
+        foreach ($choices as $choice) {
+            if ($choice['v'] === $v) {
+                $file = $choice;
+            }
+        }
+        if ($file === null && $v === '' && $choices) {
+            throw new Redirect(Url::withDownload((string) $choices[0]['href'], $download), 301);
+        }
+        $file ?? throw new HttpError(404);
+        $self = (string) $file['href'];
+        $this->canonicalRequest(Url::withDownload($self, $download));
+        $path = $this->content->billPdfPath($b, $file) ?? throw new HttpError(404);
+        $name = $file['name'] . '.pdf';
+        $rows = array_filter([
+            'Bill No.' => BillController::number($bill),
+            'Document' => 'The Bill' . (($bill['text_version'] ?? '') !== '' ? ', ' . lcfirst((string) $bill['text_version']) : ''),
+            'Status' => (string) ($bill['status'] ?? ''),
+            'Language' => (string) $file['label'],
+            'Size' => format_size((int) filesize($path)),
+            'File' => $name,
+        ], static fn(string $value): bool => $value !== '');
+        $others = [];
+        foreach ($choices as $choice) {
+            if ($choice['href'] !== $self) {
+                $others[] = ['label' => $choice['label'], 'lang' => $choice['lang'], 'href' => $choice['href'], 'ai' => false];
+            }
+        }
+        $info = ['title' => (string) $bill['title'], 'rows' => $rows, 'back' => Url::bill($b), 'others' => $others, 'notice' => '',
+            'lang' => (string) $file['lang'], 'ai' => false, 'others_title' => 'Other PDFs of this Bill'];
+        $this->send($path, $name, $self, $download, 'public, max-age=86400', self::etag((string) ($file['sha256'] ?? hash_file('sha256', $path))), $self, $info);
     }
 
     /**

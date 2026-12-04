@@ -10,6 +10,9 @@ namespace LegalQueryWeb;
  */
 final class View
 {
+    /** True when there are Bills to list (content/bills/, owner 2026-12-04): the menu then links /bills. Set by App. */
+    public bool $bills = false;
+
     /**
      * @param array<string, mixed> $config
      */

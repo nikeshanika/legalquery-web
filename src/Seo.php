@@ -131,6 +131,50 @@ final class Seo
     }
 
     /**
+     * A Bill (owner, 2026-12-04) as schema.org Legislation of type "Bill": not passed into law yet, so no date in force.
+     *
+     * @param array<string, mixed> $bill bill.json
+     *
+     * @return array<string, mixed>
+     */
+    public static function bill(array $bill, callable $absolute): array
+    {
+        $url = $absolute(Url::bill((string) $bill['slug']));
+        $data = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Legislation',
+            '@id' => $url . '#bill',
+            'name' => $bill['title'],
+            'url' => $url,
+            'legislationType' => 'Bill',
+            'legislationJurisdiction' => ['@type' => 'Country', 'name' => 'India'],
+            'inLanguage' => 'en',
+        ];
+        if (($bill['long_title'] ?? '') !== '') {
+            $data['description'] = self::description((string) $bill['long_title'], 300);
+        }
+        if (($bill['bill_number'] ?? '') !== '') {
+            $data['legislationIdentifier'] = 'Bill No. ' . $bill['bill_number'] . ' of ' . ($bill['year'] ?? '');
+        }
+        if (($bill['ministry'] ?? '') !== '') {
+            $data['legislationResponsible'] = ['@type' => 'GovernmentOrganization', 'name' => $bill['ministry']];
+        }
+        $encodings = [];
+        foreach (ActPdf::billChoices($bill) as $file) {
+            $encodings[] = [
+                '@type' => 'LegislationObject',
+                'encodingFormat' => 'application/pdf',
+                'contentUrl' => $absolute(Url::pdf($file)),
+                'inLanguage' => ['bi' => ['en', 'hi'], 'unknown' => 'en'][$file['lang']] ?? $file['lang'],
+            ];
+        }
+        if ($encodings) {
+            $data['encoding'] = $encodings;
+        }
+        return $data;
+    }
+
+    /**
      * A <script type="application/ld+json"> block. JSON_HEX_TAG keeps "</script>" in data
      * from closing the tag.
      *

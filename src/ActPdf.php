@@ -66,6 +66,32 @@ final class ActPdf
         return $out;
     }
 
+    /**
+     * A Bill's PDFs (owner, 2026-12-04), like choices() for an Act: `v` the same way, `href` /pdf?b={bill}[&v=…],
+     * `name` the Bill slug plus its language word. No AI translations.
+     *
+     * @param array<string, mixed> $bill bill.json
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function billChoices(array $bill): array
+    {
+        $taken = [];
+        $out = [];
+        foreach (self::named($bill, static fn(string $lang): string => \PDF_LANGUAGES[$lang][1] ?? 'english') as $choice) {
+            $code = $choice['lang'] === 'unknown' || !isset(\PDF_LANGUAGES[$choice['lang']]) ? 'en' : (string) $choice['lang'];
+            $taken[$code] = ($taken[$code] ?? 0) + 1;
+            $n = $taken[$code];
+            $v = match (true) {
+                $n > 1 => "$code-$n",
+                $code === 'en' => '',
+                default => $code,
+            };
+            $out[] = ['v' => $v, 'href' => Url::billPdf((string) $bill['slug'], $v)] + $choice;
+        }
+        return $out;
+    }
+
     /** Button text of an AI translation: the language in its own script + "AI translation". */
     private const AI_LABEL = [
         'hi' => 'हिन्दी (AI अनुवाद)', 'bn' => 'বাংলা (AI অনুবাদ)', 'mr' => 'मराठी (AI भाषांतर)',

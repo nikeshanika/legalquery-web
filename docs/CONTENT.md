@@ -153,6 +153,37 @@ PDFs in an Act's `pdf/` folder:
 - The site serves PDFs by checksum only (`/files/<sha256>/<name>.pdf`, found through `files/<ab>.json`);
   these URLs did not change with formats 2 and 3.
 
+## Bills (`bills/`, since 2026-12-04)
+
+Bills passed by Parliament that India Code does not have yet (owner, 2026-12-04), from official Parliament
+PDFs (Lok Sabha / Rajya Sabha / Gazette of India) that the owner supplies to the scraper project. Written by the same
+export into its own folder, so it can be deployed alone (`rsync -avH content/bills/ …/content/bills/`) and touches no
+other file (`manifest.json`, `files/<ab>.json` and the jurisdictions stay as they are). No folder = no Bills on the site.
+
+```
+content/bills/
+  slugs.json                          in git: bill key -> slug (published Bill URLs never change)
+  index.json                          /bills, home, menu, sitemap
+  search.json                         /search: [[bill slug, clause slug, label, heading], ...]
+  delimitation-second-bill-2026/      /bills/delimitation-second-bill-2026
+    bill.json                         the Bill without clause text
+    clauses/clause-1.json             one clause with its text
+    pdf/Bill-159-2026.pdf             the Bill's PDFs (bill.json files[])
+```
+
+| File | Content |
+|---|---|
+| `index.json` | `{format: 1, bills: [...]}`, newest first. Each: `slug`, `title`, `bill_number`, `year`, `status`, `status_date` (ISO or ''), `ministry`, `clauses` (count), `act` (below) |
+| `bill.json` | `format` (1), `slug`, `title` ("The Delimitation (Second) Bill, 2026"), `act_title` (the Act it becomes, from its clause 1: "The Delimitation (Second) Act, 2026", or ''), `long_title`, `bill_number` ("159"), `year`, `house` (where it was introduced), `ministry`, `status` (plain text: "Passed by Lok Sabha"), `status_date`, `stages` (`[{label, date}]` in order: "Introduced in Lok Sabha", "Passed by Lok Sabha" …), `text_version` (which text the clauses and PDF are: "As introduced in Lok Sabha"), `source` (plain text, no URL: "Lok Sabha, Bill No. 159 of 2026"), `statement_html` (Statement of Objects and Reasons), `memorandum_html` (Financial Memorandum and other memoranda), `files` (*File entry*, `path` under `bills/<slug>/pdf/`), `clauses[]` (`slug`, `number`, `heading`, `chapter`), `act`, `last_checked_at` |
+| `clauses/<slug>.json` | `slug`, `number`, `heading`, `chapter` ("CHAPTER II – Amendments to the Government of Union Territories Act, 1963" or ''), `body_html` |
+
+- `*_html` fields are sanitised by the export like India Code HTML (the site prints them as they are).
+- Clause slugs: `clause-<number>` (`clause-2a`), as for sections.
+- `act`: `null`, or `{jurisdiction, slug}` once the Act is exported (India Code published it). Then every `/bills/<slug>…`
+  URL is a **301** to that Act's page and the Bill leaves the list, search and sitemap; keep the folder (it can be
+  just `bill.json`) so the old URLs keep redirecting.
+- The Annexure (extracts of the Acts being amended) stays in the PDF only.
+
 ## Slugs
 
 Same rules as the LegalQuery Drupal module:

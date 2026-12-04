@@ -375,6 +375,88 @@ final class Content
         return Jurisdiction::exists($jurisdiction) ? ($this->read("$jurisdiction/search.json") ?? []) : [];
     }
 
+    /** Format of content/bills/ (docs/CONTENT.md › Bills). */
+    public const BILLS_FORMAT = 1;
+
+    /**
+     * Bills not yet on India Code (content/bills/index.json, owner 2026-12-04), newest first. With $all false
+     * (the default) a Bill that has become an exported Act (`act` set) is left out: it only redirects.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function bills(bool $all = false): array
+    {
+        $index = $this->read('bills/index.json') ?? [];
+        if (($index['format'] ?? null) !== self::BILLS_FORMAT) {
+            return [];
+        }
+        $out = [];
+        foreach ((array) ($index['bills'] ?? []) as $row) {
+            if (is_array($row) && is_string($row['slug'] ?? null) && preg_match(self::SLUG, $row['slug'])
+                && ($all || !is_array($row['act'] ?? null))) {
+                $out[] = $row;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * One Bill (bills/<slug>/bill.json) without its clause text, or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function bill(string $slug): ?array
+    {
+        if (!preg_match(self::SLUG, $slug)) {
+            return null;
+        }
+        $bill = $this->read("bills/$slug/bill.json");
+        if ($bill === null || ($bill['format'] ?? null) !== self::BILLS_FORMAT) {
+            return null;
+        }
+        return ['slug' => $slug] + $bill + ['title' => '', 'clauses' => [], 'files' => [], 'stages' => [], 'act' => null];
+    }
+
+    /**
+     * One clause of a Bill with its text, or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function clause(string $bill, string $slug): ?array
+    {
+        if (!preg_match(self::SLUG, $bill) || !preg_match(self::SLUG, $slug)) {
+            return null;
+        }
+        $item = $this->read("bills/$bill/clauses/$slug.json");
+        return $item === null ? null : $item + ['kind' => 'CLAUSE'];
+    }
+
+    /**
+     * Clause headings of the listed Bills: [bill slug, clause slug, label, heading].
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3: string}>
+     */
+    public function billSearchRows(): array
+    {
+        return $this->bills() ? ($this->read('bills/search.json') ?? []) : [];
+    }
+
+    /**
+     * Path of one of a Bill's own PDFs (a `files` entry of bill.json), or null. Only a file in that Bill's
+     * own folder: bills/<slug>/pdf/<name>.pdf.
+     *
+     * @param array<string, mixed> $file
+     */
+    public function billPdfPath(string $bill, array $file): ?string
+    {
+        $relative = (string) ($file['path'] ?? '');
+        if (!preg_match(self::SLUG, $bill) || !preg_match('#^bills/' . preg_quote($bill, '#') . '/pdf/[A-Za-z0-9_-][A-Za-z0-9._-]*\.pdf$#', $relative)) {
+            return null;
+        }
+        $path = $this->dir . '/' . $relative;
+        return is_file($path) ? $path : null;
+    }
+
     /**
      * @return array<string, mixed>
      */

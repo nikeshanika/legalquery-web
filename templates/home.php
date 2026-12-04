@@ -14,6 +14,7 @@
  * @var array{0?: string, 1?: string} $year_span oldest and newest year with a Central Act
  * @var array<string, int> $categories linked-document tab => number of Acts
  * @var string $updated
+ * @var list<array<string, mixed>> $bills Bills not yet on India Code (owner, 2026-12-04): a box under the top row
  */
 use LegalQueryWeb\Controller\ActController;
 use LegalQueryWeb\Jurisdiction;
@@ -65,6 +66,18 @@ $examples = ['Bharatiya Nyaya Sanhita', 'arbitration', 'companies', '37 of 2020'
 <?php endif; ?>
   </section>
 </div>
+
+<?php if ($bills): ?>
+<section class="home-sec home-bills">
+  <h2>New Bills passed by Parliament</h2>
+  <div class="card">
+    <?= $view->partial('bill-rows', ['bills' => array_slice($bills, 0, 5)]) ?>
+  </div>
+<?php if (count($bills) > 5): ?>
+  <p class="panel-more"><a href="<?= e(Url::bills()) ?>">All <?= count($bills) ?> Bills →</a></p>
+<?php endif; ?>
+</section>
+<?php endif; ?>
 
 <section class="home-sec">
   <h2>Browse by category</h2>

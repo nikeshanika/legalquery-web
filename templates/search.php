@@ -25,6 +25,15 @@ use LegalQueryWeb\Url;
 <?php foreach ($results as $hit): ?>
 <?php if ($hit['type'] === 'act'): ?>
   <?= $view->partial('act-rows', ['acts' => [$hit['act']], 'show_where' => true]) ?>
+<?php elseif ($hit['type'] === 'bill'): ?>
+  <?= $view->partial('bill-rows', ['bills' => [$hit['bill']]]) ?>
+<?php elseif ($hit['type'] === 'clause'): ?>
+  <div class="act-row">
+    <div class="act-main">
+      <h3><a href="<?= e($hit['url']) ?>"><span class="badge"><?= e($hit['label']) ?></span> <?= e($hit['heading']) ?></a></h3>
+      <div class="meta"><?= e($hit['bill']['title'] . ' · Bill') ?></div>
+    </div>
+  </div>
 <?php else: ?>
   <div class="act-row">
     <div class="act-main">
@@ -35,7 +44,7 @@ use LegalQueryWeb\Url;
 <?php endif; ?>
 <?php endforeach; ?>
 <?php if (!$results): ?>
-  <p class="empty pad">Try fewer or different words. Search looks at Act titles, Act numbers, years and section headings.</p>
+  <p class="empty pad">Try fewer or different words. Search looks at Act and Bill titles, numbers, years and section and clause headings.</p>
 <?php endif; ?>
 </div>
 <?= $view->partial('pager', ['pager' => $pager]) ?>

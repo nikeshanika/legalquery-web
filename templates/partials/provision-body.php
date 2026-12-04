@@ -9,7 +9,7 @@
  * @var array<string, mixed> $item
  */
 $linked = $item['linked'] ?? [];
-$noun = ($item['kind'] ?? 'SECTION') === 'SCHEDULE' ? 'schedule' : 'section';
+$noun = ['SCHEDULE' => 'schedule', 'CLAUSE' => 'clause'][$item['kind'] ?? 'SECTION'] ?? 'section';
 ?>
 <?php if (($item['body_html'] ?? '') !== ''): ?>
 <div class="law-text"><?= $item['body_html'] ?></div>

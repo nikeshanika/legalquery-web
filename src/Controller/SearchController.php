@@ -28,6 +28,10 @@ final class SearchController extends Controller
                 $acts = [...$acts, ...$own];
                 $sets[$code] = ['rows' => $this->content->searchRows($code), 'acts' => $own];
             }
+            // Bills first (owner, 2026-12-04): few, and recent. Search::acts matches title, number and year.
+            foreach (Search::acts(array_map(static fn(array $b): array => $b + ['act_number' => (string) ($b['bill_number'] ?? ''), 'year' => (string) ($b['year'] ?? '')], $this->content->bills()), $q) as $bill) {
+                $results[] = ['type' => 'bill', 'bill' => $bill];
+            }
             foreach (Search::acts($acts, $q) as $act) {
                 $results[] = ['type' => 'act', 'act' => $act];
             }
@@ -35,10 +39,19 @@ final class SearchController extends Controller
             foreach (Search::provisionsByJurisdiction($sets, $q) as $hit) {
                 $results[] = ['type' => 'provision'] + $hit;
             }
+            $bills = array_column($this->content->bills(), null, 'slug');
+            foreach (Search::provisions($this->content->billSearchRows(), $bills, $q) as $hit) {
+                $results[] = ['type' => 'clause', 'bill' => $hit['act']] + $hit;
+            }
         }
         $pager = Pager::make($number, count($results), $this->perPage(), $link);
         $shown = array_slice($results, $pager['offset'], $pager['per_page']);
         foreach ($shown as &$hit) {
+            if ($hit['type'] === 'clause') {
+                $bill = $this->content->bill((string) $hit['bill']['slug']);
+                $at = $bill ? array_search($hit['slug'], array_column($bill['clauses'], 'slug'), true) : false;
+                $hit['url'] = $at === false ? Url::bill((string) $hit['bill']['slug']) : Url::clause((string) $hit['bill']['slug'], $hit['slug'], intdiv((int) $at, $this->perPage()) + 1);
+            }
             if ($hit['type'] === 'provision') {
                 // Only the hits on this page: each needs its Act's section list for the page number.
                 [$where, $slug] = [$hit['act']['jurisdiction'], $hit['act']['slug']];

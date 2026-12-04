@@ -39,6 +39,8 @@ final class HomeController extends Controller
             'year_span' => $years ? [(string) array_key_last($years), (string) array_key_first($years)] : [],
             'categories' => $this->content->categories(Jurisdiction::DEFAULT, array_keys(ActController::TABS)),
             'updated' => (string) ($manifest['exported_at'] ?? ''),
+            // Bills not yet on India Code (owner, 2026-12-04).
+            'bills' => $this->content->bills(),
         ], [
             'title' => 'Laws of India – Central and State Acts, sections and PDFs',
             'description' => 'Read Central Acts and Acts of States and Union Territories section by section, '
