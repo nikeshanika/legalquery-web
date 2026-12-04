@@ -1,6 +1,6 @@
 <?php
 /**
- * Rows of Bills (the /bills list, home, search), like partials/act-rows.php (owner, 2026-12-04).
+ * Rows of Bills (search results), like partials/act-rows.php (owner, 2026-12-04).
  *
  * @var list<array<string, mixed>> $bills content/bills/index.json entries
  */

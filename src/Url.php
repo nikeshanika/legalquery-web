@@ -79,19 +79,12 @@ final class Url
     }
 
     /**
-     * Bills not yet on India Code (owner, 2026-12-04): /bills.
-     */
-    public static function bills(): string
-    {
-        return '/bills';
-    }
-
-    /**
-     * A Bill page or its tab: /bills/{bill}, /bills/{bill}/details.
+     * A Bill page or its tab, among the Central Acts (owner, 2026-12-04): /acts/central/{bill}, …/details, …/annexure.
+     * Bill slugs end in -bill-YYYY, so they never meet an Act's. Their first URLs (/bills/{bill}…) 301 here.
      */
     public static function bill(string $slug, string $tab = ''): string
     {
-        return self::bills() . '/' . rawurlencode($slug) . ($tab !== '' ? '/' . rawurlencode($tab) : '');
+        return self::act(Jurisdiction::DEFAULT, $slug, $tab);
     }
 
     /**

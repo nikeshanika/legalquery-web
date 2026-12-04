@@ -163,9 +163,9 @@ other file (`manifest.json`, `files/<ab>.json` and the jurisdictions stay as the
 ```
 content/bills/
   slugs.json                          in git: bill key -> slug (published Bill URLs never change)
-  index.json                          /bills, home, menu, sitemap
+  index.json                          the Central Acts list (Bills first), home, sitemap
   search.json                         /search: [[bill slug, clause slug, label, heading], ...]
-  delimitation-second-bill-2026/      /bills/delimitation-second-bill-2026
+  delimitation-second-bill-2026/      /acts/central/delimitation-second-bill-2026
     bill.json                         the Bill without clause text
     clauses/clause-1.json             one clause with its text
     pdf/Bill-159-2026.pdf             the Bill's PDFs (bill.json files[])
@@ -179,7 +179,7 @@ content/bills/
 
 - `*_html` fields are sanitised by the export like India Code HTML (the site prints them as they are).
 - Clause slugs: `clause-<number>` (`clause-2a`), as for sections.
-- `act`: `null`, or `{jurisdiction, slug}` once the Act is exported (India Code published it). Then every `/bills/<slug>…`
+- `act`: `null`, or `{jurisdiction, slug}` once the Act is exported (India Code published it). Then every `/acts/central/<slug>…`
   URL is a **301** to that Act's page and the Bill leaves the list, search and sitemap; keep the folder (it can be
   just `bill.json`) so the old URLs keep redirecting.
 - The whole PDF is on the site (owner, 2026-12-04): the enacting formula, every clause, the Statement, the memoranda

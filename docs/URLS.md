@@ -13,12 +13,12 @@ highlight "States" in the menu and their breadcrumb is Home › States › <Stat
 | `/` | Home: search, counts, latest Acts, years, categories (`/acts` → 301 here) |
 | `/states` | States and Union Territories on the site, A to Z, with Act/section counts (404 while none is exported); in the menu and footer only when one is |
 | `/privacy-policy`, `/terms-of-service`, `/legal-disclaimer` | The site's policy pages (owner, 2026-11-27): text from `pages/<slug>.html`, linked in the footer; `noindex, follow` and not in the sitemap (the text is the same as legalquery.in's) |
-| `/bills` | Bills passed by Parliament that are not on India Code yet (owner, 2026-12-04; `content/bills/`, docs/CONTENT.md), newest first; 404 while there are none; in the menu only when there are |
-| `/bills/{bill}` | A Bill's Clauses tab: every clause on one page (owner, 2026-12-04; paged as `…/page/2` only past 300 clauses, `BillController::PER_PAGE`), with its status and which text it is ("As introduced in Lok Sabha") |
-| `/bills/{bill}/details` | Bill Details: number, House, status and dates, source, Statement of Objects and Reasons, Financial Memorandum |
-| `/bills/{bill}/annexure` | Annexure: extracts of the Acts the Bill amends, as printed with it (404 when it has none); after it is an Act → 301 to the Act page |
-| `/bills/{bill}/clause-3` | **301** to `/bills/{bill}#clause-3` (or `…/page/N#…`), like sections |
-| `/bills/{bill}…` once it is an Act | **301** to the Act's page (`bill.json` › `act`): Clauses → Sections, Details → Act Details, a clause → the section of the same number when the Act has one. `/pdf?b={bill}` → 301 to the Act's PDF |
+| `/acts/central/{bill}` | A Bill passed by Parliament that is not on India Code yet (owner, 2026-12-04; `content/bills/`, docs/CONTENT.md), among the Central Acts (owner, same day): a Bill slug ends in `-bill-YYYY`, so no Act has it; shown when no Act has the slug. Clauses tab: every clause on one page (paged as `…/page/2` only past 300 clauses, `BillController::PER_PAGE`), with its status and which text it is ("As introduced in Lok Sabha"); breadcrumb Home › Central Acts; the menu marks Central Acts. Listed first in `/acts/central`, its year's page and home's "Recent Central Acts" (`Content::listed`); no menu item |
+| `/acts/central/{bill}/details` | Bill Details: number, House, status and dates, source, Statement of Objects and Reasons, Financial Memorandum |
+| `/acts/central/{bill}/annexure` | Annexure: extracts of the Acts the Bill amends, as printed with it (404 when it has none, and for every Act) |
+| `/acts/central/{bill}/clause-3` | **301** to `/acts/central/{bill}#clause-3` (or `…/page/N#…`), like sections |
+| `/acts/central/{bill}…` once it is an Act | **301** to the Act's page (`bill.json` › `act`): Clauses → Sections, Details and Annexure → the Act page / Act Details, a clause → the section of the same number when the Act has one. `/pdf?b={bill}` → 301 to the Act's PDF |
+| `/bills`, `/bills/{bill}…` | The Bills' first URLs (live a few hours on 2026-12-04, never crawled): **404**, no redirect (owner) |
 | `/acts/central` · `/acts/central/page/2` | All Central Acts |
 | `/acts/central/2020` · `/acts/central/2020/page/2` | Central Acts of one year |
 | `/acts/central/years` (any jurisdiction: `/acts/<j>/years`) | Every year with Acts and its count, newest first, by decade; each year links `/acts/<j>/<year>`; linked from the home page's "Years" box; in the sitemap (owner, 2026-11-30) |

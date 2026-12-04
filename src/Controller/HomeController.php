@@ -32,15 +32,14 @@ final class HomeController extends Controller
                 'sections' => (int) ($counts['sections'] ?? array_sum(array_column($acts, 'sections'))),
                 'schedules' => (int) ($counts['schedules'] ?? array_sum(array_column($acts, 'schedules'))),
             ],
-            // Five, so the list and the 2 × 2 count boxes beside it are about as tall (owner, 2026-11-30).
-            'latest' => array_slice($acts, 0, 5),
+            // Five, so the list and the 2 × 2 count boxes beside it are about as tall (owner, 2026-11-30); the Bills
+            // first (owner, 2026-12-04), then the newest Acts.
+            'latest' => array_slice($this->content->listed(Jurisdiction::DEFAULT), 0, 5),
             'year_count' => count($years = $this->content->years(Jurisdiction::DEFAULT)),
             // Oldest and newest year with a Central Act, for the "Acts by year" box (newest first in $years).
             'year_span' => $years ? [(string) array_key_last($years), (string) array_key_first($years)] : [],
             'categories' => $this->content->categories(Jurisdiction::DEFAULT, array_keys(ActController::TABS)),
             'updated' => (string) ($manifest['exported_at'] ?? ''),
-            // Bills not yet on India Code (owner, 2026-12-04).
-            'bills' => $this->content->bills(),
         ], [
             'title' => 'Laws of India – Central and State Acts, sections and PDFs',
             'description' => 'Read Central Acts and Acts of States and Union Territories section by section, '

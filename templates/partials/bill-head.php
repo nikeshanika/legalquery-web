@@ -1,6 +1,6 @@
 <?php
 /**
- * Top of a Bill's tabs (owner, 2026-12-04), like partials/act-head.php: breadcrumb Home › Bills › the Bill, title,
+ * Top of a Bill's tabs (owner, 2026-12-04), like partials/act-head.php: breadcrumb Home › Central Acts › the Bill, title,
  * an introduction, the infobox, a note that this is a Bill and which text is shown, then the tabs and the PDF button.
  * The source is named as plain text from bill.json (`source`), never a URL.
  *
@@ -10,10 +10,11 @@
  */
 use LegalQueryWeb\ActPdf;
 use LegalQueryWeb\Controller\BillController;
+use LegalQueryWeb\Jurisdiction;
 use LegalQueryWeb\Url;
 
 $bill = $act;
-$crumbs = [['Home', Url::home()], ['Bills', Url::bills()]];
+$crumbs = [['Home', Url::home()], [Jurisdiction::name(Jurisdiction::DEFAULT), Url::actList(Jurisdiction::DEFAULT)]];
 $current = (string) $bill['title'];
 foreach ($tabs as $tab) {
     if ($tab['active'] && $tab['url'] !== Url::bill($bill['slug'])) {

@@ -34,6 +34,10 @@ final class ActController extends Controller
 
     public function sections(string $jurisdiction, string $act, string $page = ''): void
     {
+        if ($bill = $this->billPage($jurisdiction, $act)) {
+            $bill->clauses($act, $page);
+            return;
+        }
         $row = $this->loadAct($jurisdiction, $act);
         $link = fn(int $n): string => Url::paged(Url::act($jurisdiction, $act), $n);
         $number = Pager::number($page, $link);
@@ -80,6 +84,10 @@ final class ActController extends Controller
 
     public function details(string $jurisdiction, string $act): void
     {
+        if ($bill = $this->billPage($jurisdiction, $act)) {
+            $bill->details($act);
+            return;
+        }
         $row = $this->loadAct($jurisdiction, $act);
         $rows = array_filter([
             'Short title' => $row['title'],
@@ -144,8 +152,32 @@ final class ActController extends Controller
      */
     public function provision(string $jurisdiction, string $act, string $provision): void
     {
+        if (str_starts_with($provision, 'clause-')) {
+            ($this->billPage($jurisdiction, $act) ?? throw new HttpError(404))->clause($act, $provision);
+            return;
+        }
         $row = $this->loadAct($jurisdiction, $act);
         throw new Redirect($this->provisionUrl($row, $provision) ?? throw new HttpError(404), 301);
+    }
+
+    /**
+     * /acts/central/{bill}/annexure: a Bill's Annexure; Acts have no such tab (404).
+     */
+    public function annexure(string $jurisdiction, string $act): void
+    {
+        ($this->billPage($jurisdiction, $act) ?? throw new HttpError(404))->annexure($act);
+    }
+
+    /**
+     * A Bill shown among the Central Acts (owner, 2026-12-04): /acts/central/{bill} when no Act has that slug and
+     * content/bills/ has the Bill (also one that has become an Act: its page then 301s to the Act). Null otherwise.
+     */
+    private function billPage(string $jurisdiction, string $slug): ?BillController
+    {
+        if ($jurisdiction !== Jurisdiction::DEFAULT || $this->content->bill($slug) === null || $this->content->act($jurisdiction, $slug) !== null) {
+            return null;
+        }
+        return new BillController($this->content, $this->view, $this->config, $this->query);
     }
 
     /**

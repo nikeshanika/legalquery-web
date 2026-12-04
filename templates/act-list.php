@@ -14,6 +14,8 @@
  * @var string $year
  * @var array<string, int> $years
  * @var int $total_all
+ * A row with `kind` 'bill' (Content::listed: Central, Bills first; owner 2026-12-04) shows "Bill No. 160", a Bill chip
+ * after its title (its status is on its page) and its clauses in the Sections column.
  */
 use LegalQueryWeb\Url;
 
@@ -50,11 +52,12 @@ $action = Url::actList($jurisdiction, $year);
     <thead><tr><th scope="col">Year</th><th scope="col">Act No.</th><th scope="col">Short title</th><th scope="col" class="num">Sections</th></tr></thead>
     <tbody>
 <?php foreach ($acts as $act): ?>
-      <tr>
+<?php $isBill = ($act['kind'] ?? '') === 'bill'; ?>
+      <tr<?= $isBill ? ' class="is-bill"' : '' ?>>
         <td class="nowrap"><?= e($act['year']) ?></td>
-        <td class="nowrap"><?= e($act['act_number']) ?></td>
-        <td><a href="<?= e(Url::act($act['jurisdiction'], $act['slug'])) ?>"><?= e($act['title']) ?></a></td>
-        <td class="num"><?= $act['sections'] ? number_format($act['sections']) : '–' ?></td>
+        <td class="nowrap"><?= $isBill ? ($act['bill_number'] !== '' ? 'Bill No. ' . e($act['bill_number']) : 'Bill') : e($act['act_number']) ?></td>
+        <td><a href="<?= e(Url::act($act['jurisdiction'], $act['slug'])) ?>"><?= e($act['title']) ?></a><?php if ($isBill): ?> <span class="chip gold">Bill</span><?php endif; ?></td>
+        <td class="num"><?= $act['sections'] ? number_format($act['sections']) . ($isBill ? ' clauses' : '') : '–' ?></td>
       </tr>
 <?php endforeach; ?>
     </tbody>

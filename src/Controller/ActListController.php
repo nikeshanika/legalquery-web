@@ -48,6 +48,23 @@ final class ActListController extends Controller
         ]);
     }
 
+    /**
+     * Years and their counts for the year dropdown, the Bills (Content::listed) counted in their year.
+     *
+     * @return array<string, int>
+     */
+    private function yearCounts(string $jurisdiction): array
+    {
+        $years = $this->content->years($jurisdiction);
+        foreach ($this->content->listed($jurisdiction) as $row) {
+            if (($row['kind'] ?? '') === 'bill' && $row['year'] !== '') {
+                $years[$row['year']] = ($years[$row['year']] ?? 0) + 1;
+            }
+        }
+        krsort($years);
+        return $years;
+    }
+
     public function index(string $jurisdiction, string $year = '', string $page = ''): void
     {
         $search = $this->queryString('search');
@@ -61,7 +78,8 @@ final class ActListController extends Controller
         $link = fn(int $n): string => Url::paged($base, $n, ['search' => $search]);
         $number = Pager::number($page, $link);
 
-        $acts = $this->content->acts($jurisdiction);
+        // Central: the Bills first (owner, 2026-12-04; Content::listed), also on their year's page.
+        $acts = $this->content->listed($jurisdiction);
         if ($year !== '') {
             $acts = array_values(array_filter($acts, fn(array $a): bool => $a['year'] === $year));
             if (!$acts) {
@@ -101,8 +119,8 @@ final class ActListController extends Controller
             'search' => $search,
             'jurisdiction' => $jurisdiction,
             'year' => $year,
-            'years' => $this->content->years($jurisdiction),
-            'total_all' => count($this->content->acts($jurisdiction)),
+            'years' => $this->yearCounts($jurisdiction),
+            'total_all' => count($this->content->listed($jurisdiction)),
         ], [
             'nav' => self::nav($jurisdiction),
             'title' => $this->withPage($title, $number),

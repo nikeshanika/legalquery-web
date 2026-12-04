@@ -66,22 +66,26 @@ final class SeoController extends Controller
                 continue;
             }
             $acts = [...$acts, ...$list];
-            for ($n = 1, $last = (int) ceil(count($list) / $per); $n <= $last; $n++) {
+            // The list pages also show the Bills (Central; Content::listed), so count them for its pages and years.
+            $shown = $this->content->listed($code);
+            for ($n = 1, $last = (int) ceil(count($shown) / $per); $n <= $last; $n++) {
                 $urls[] = Url::paged(Url::actList($code), $n);
             }
             $urls[] = Url::years($code);
-            foreach ($this->content->years($code) as $year => $count) {
+            $perYear = $this->content->years($code);
+            foreach ($shown as $row) {
+                if (($row['kind'] ?? '') === 'bill' && $row['year'] !== '') {
+                    $perYear[$row['year']] = ($perYear[$row['year']] ?? 0) + 1;
+                }
+            }
+            foreach ($perYear as $year => $count) {
                 for ($n = 1, $last = (int) ceil($count / $per); $n <= $last; $n++) {
                     $urls[] = Url::paged(Url::actList($code, (string) $year), $n);
                 }
             }
         }
-        // Bills not yet on India Code (owner, 2026-12-04): the list, each Bill's Clauses pages and Details.
-        $bills = $this->content->bills();
-        if ($bills) {
-            $urls[] = Url::bills();
-        }
-        foreach ($bills as $bill) {
+        // Bills not yet on India Code (owner, 2026-12-04), among the Central Acts: Clauses pages, Details, Annexure.
+        foreach ($this->content->bills() as $bill) {
             $urls[] = Url::bill($bill['slug']);
             for ($n = 2, $last = (int) ceil((int) ($bill['clauses'] ?? 0) / BillController::PER_PAGE); $n <= $last; $n++) {
                 $urls[] = Url::paged(Url::bill($bill['slug']), $n);

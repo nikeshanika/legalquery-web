@@ -11,10 +11,10 @@ use LegalQueryWeb\Seo;
 use LegalQueryWeb\Url;
 
 /**
- * Bills passed by Parliament that India Code does not have yet (owner, 2026-12-04; content/bills/, docs/CONTENT.md):
- * the list (/bills), a Bill's Clauses tab (paged like an Act's Sections) and its Details tab, from official Parliament
- * PDFs. Once India Code publishes the Act and the export has it (`act` in bill.json), every Bill URL is a 301 to the
- * Act's page.
+ * Bills passed by Parliament that India Code does not have yet (owner, 2026-12-04; content/bills/, docs/CONTENT.md),
+ * shown among the Central Acts (owner, same day): /acts/central/{bill} (Clauses), …/details, …/annexure, reached through
+ * ActController when no Act has the slug. Their first URLs (/bills, /bills/{bill}…) are 404s (owner: never crawled). Once India Code publishes
+ * the Act and the export has it (`act` in bill.json), every Bill URL is a 301 to the Act's page.
  */
 final class BillController extends Controller
 {
@@ -23,20 +23,6 @@ final class BillController extends Controller
      * past this, like an Act's Sections.
      */
     public const PER_PAGE = 300;
-
-    public function index(): void
-    {
-        $bills = $this->content->bills();
-        if (!$bills) {
-            throw new HttpError(404);
-        }
-        $this->view->page('bills', ['bills' => $bills], [
-            'nav' => 'bills',
-            'title' => 'Bills passed by Parliament – full text and PDFs',
-            'description' => Seo::description('Recent Bills of the Parliament of India with their clauses, status and official PDFs, '
-                . 'until the Acts are published: ' . implode('; ', array_column($bills, 'title')) . '.'),
-        ]);
-    }
 
     public function clauses(string $bill, string $page = ''): void
     {
@@ -54,7 +40,7 @@ final class BillController extends Controller
             // "BE it enacted by Parliament … as follows:—" above clause 1 (owner, 2026-12-04: the whole PDF on the site).
             'intro' => $number === 1 ? (string) ($row['enacting_formula'] ?? '') : '',
         ], [
-            'nav' => 'bills',
+            'nav' => 'acts',
             'title' => $this->withPage($row['title'] . ' – Clauses and full text', $number),
             'description' => $this->describePage($this->description($row), $number),
             'canonical' => $link($number),
@@ -90,7 +76,7 @@ final class BillController extends Controller
             'tabs' => $this->tabs($row, 'details'),
             'rows' => array_filter($rows, static fn(string $v): bool => $v !== '' && $v !== '0'),
         ], [
-            'nav' => 'bills',
+            'nav' => 'acts',
             'title' => $row['title'] . ' – Bill details and status',
             'description' => Seo::description(($row['long_title'] ?? '') !== ''
                 ? $row['title'] . ': a Bill ' . $row['long_title']
@@ -113,7 +99,7 @@ final class BillController extends Controller
             'act' => $row,
             'tabs' => $this->tabs($row, 'annexure'),
         ], [
-            'nav' => 'bills',
+            'nav' => 'acts',
             'title' => 'Annexure to ' . $row['title'] . ' – extracts of the Acts amended',
             'description' => Seo::description('Annexure to ' . $row['title'] . ': the provisions of the Acts that the Bill amends, as printed with the Bill.'),
             'type' => 'article',

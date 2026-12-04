@@ -43,7 +43,6 @@ final class App
                 array_values(array_map('strval', (array) ($this->config['ai_translations_only'] ?? []))),
             );
             Jurisdiction::register($content->jurisdictions());
-            $view->bills = $content->bills() !== [];
             [$handler, $params] = Router::match($path) ?? throw new HttpError(404);
             if (!$content->ready() && $handler[0] !== Controller\SeoController::class) {
                 throw new HttpError(503, 'No content yet. Run the export in the scraper project.');

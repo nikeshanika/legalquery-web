@@ -401,6 +401,37 @@ final class Content
     }
 
     /**
+     * A jurisdiction's Acts as its list pages show them (/acts/central, its year pages, home's recent Acts): for Central,
+     * the Bills first (owner, 2026-12-04), each as an index.json-like row with `kind` 'bill', `bill_number`, `status`,
+     * its clauses in `sections` and no Act number. Counts of Acts (home tiles, /years) keep using acts().
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listed(string $jurisdiction): array
+    {
+        $acts = $this->acts($jurisdiction);
+        if ($jurisdiction !== Jurisdiction::DEFAULT) {
+            return $acts;
+        }
+        $bills = array_map(static fn(array $b): array => [
+            'kind' => 'bill',
+            'jurisdiction' => Jurisdiction::DEFAULT,
+            'slug' => $b['slug'],
+            'title' => (string) ($b['title'] ?? ''),
+            'year' => (string) ($b['year'] ?? ''),
+            'act_number' => '',
+            'bill_number' => (string) ($b['bill_number'] ?? ''),
+            'status' => (string) ($b['status'] ?? ''),
+            'enactment_date' => '',
+            'ministry' => (string) ($b['ministry'] ?? ''),
+            'sections' => (int) ($b['clauses'] ?? 0),
+            'schedules' => 0,
+            'tabs' => [],
+        ], $this->bills());
+        return [...$bills, ...$acts];
+    }
+
+    /**
      * One Bill (bills/<slug>/bill.json) without its clause text, or null.
      *
      * @return array<string, mixed>|null

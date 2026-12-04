@@ -92,6 +92,21 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## History
 
+### 2026-12-04 — Bills among the Central Acts: `/acts/central/{bill}`; no Bills menu (owner)
+- Owner: the Bills' pages go under the Central Acts (`/acts/central/union-territories-laws-amendment-second-bill-2026`,
+  `…/details`, `…/annexure`), not `/bills`; shown in "Central Government Acts" (`/acts/central`) and in home's "Recent
+  Central Acts"; "Bills" out of the menu. Bill slugs end in `-bill-YYYY`, so they never meet an Act's (0 Act slugs have
+  `-bill-`); `ActController` hands a slug with no Act but a Bill to `BillController` (Clauses, Details, Annexure, clause-N).
+- The `/bills` URLs were live a few hours (deployed 2026-12-04) but never crawled: they are **404s**, no redirect (owner:
+  "301 nahi karna, bills wale page ko 404 rahne do"). No Act URL changed.
+- `Content::listed()`: the Central list with the Bills first (rows with `kind` 'bill'): `/acts/central`, its year page
+  (2026), the year dropdown's counts, the filter, home's recent box (5 rows: the 3 Bills, then the 2 newest Acts), the
+  sitemap's list pages. List table: "Bill No. 160", a Bill chip after the title (status on its page), "24 clauses". Counts of
+  Acts (home tiles, "All N Central Acts", `/acts/central/years`) are Acts only. Breadcrumb Home › Central Acts › Bill;
+  menu marks Central Acts. Home's "New Bills passed by Parliament" box, the `/bills` list page (`templates/bills.php`)
+  and `View::$bills` removed. docs/URLS.md, docs/CONTENT.md.
+- Deploy: code only (`git pull`); `content/bills/` stays as it is.
+
 ### 2026-12-04 — Bills: `content/bills/` from the preview extractor (owner's OK)
 - Owner chose to go live with the preview extraction rather than wait for the scraper export: one-time exception to
   "only the scraper writes `content/`". `content/bills/` (55 files, 1.3 MB: `index.json`, `search.json`, 3 × `bill.json`,
