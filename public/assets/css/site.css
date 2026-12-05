@@ -313,21 +313,23 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
 .act-side .btn { padding:0; border:0; background:none; font-weight:400; color:var(--link); }
 .act-side .btn:hover { text-decoration:underline; background:none; }
 
-/* Act page: title, intro, infobox (facts and PDF), tabs */
+/* Act and Bill pages: title, intro, PDF box, "Act Details" / "Bill Details" table (.act-facts), tabs */
 .act-head { display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-start; margin:0 0 18px; }
+/* room between the Act details table and the tabs, so they read as two blocks (owner, 2026-12-05) */
+.act-head:has(.act-facts) { margin-bottom:36px; }
 .act-head-main { flex:1 1 420px; min-width:0; }
 .act-head h1 { font-size:28.8px; margin:0 0 6px; padding-bottom:4px; border-bottom:1px solid var(--rule); }
 .act-from { margin:0 0 12px; font-size:13.5px; color:var(--muted); }
 .act-intro { margin:0; }
-.infobox { flex:0 0 300px; max-width:100%; border:1px solid var(--bg-head); border-radius:12px; overflow:hidden; background:#fff; font-size:14px; line-height:1.5; }
-.infobox-title { text-align:center; font-weight:600; font-size:15.5px; padding:9px 12px; margin:0; background:var(--bg-soft); border-bottom:1px solid var(--bg-head); }
-.infobox table { width:calc(100% - 24px); border-collapse:collapse; margin:6px 12px 8px; }
-.infobox th { text-align:left; vertical-align:top; padding:4px 10px 4px 0; font-weight:600; width:40%; }
-.infobox td { vertical-align:top; padding:4px 0; overflow-wrap:anywhere; }
-.tabs-bar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 22px; border-bottom:1px solid var(--rule); margin-bottom:16px; }
+.act-facts { flex:1 1 100%; min-width:0; border:1px solid var(--bg-head); border-radius:12px; overflow:hidden; background:#fff; }
+.act-facts-title { font-family:var(--serif); font-weight:400; font-size:19px; line-height:1.3; margin:0; padding:8px 14px; text-align:center; background:var(--bg-soft); border-bottom:1px solid var(--bg-head); }
+.act-facts .kv { border:0; border-radius:0; font-size:14px; line-height:1.5; }
+.act-facts .kv th { width:220px; padding:6px 10px 6px 14px; }
+.act-facts .kv td { padding:6px 14px 6px 10px; }
+.tabs-bar { scroll-margin-top:8px; display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 22px; border-bottom:1px solid var(--rule); margin-bottom:16px; }
 .tabs-bar .tabs { border-bottom:0; margin-bottom:0; flex:0 1 auto; min-width:0; }
 .act-pdf { margin-left:auto; padding:0 0 6px; font-size:14.5px; display:inline-flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
-/* The PDF button (owner, 2026-11-26): icon, "PDF", language. */
+/* The PDF button (owner, 2026-11-26): icon, "PDF", language. Not used since 2026-12-05 (Act and Bill pages have the box below). */
 .act-pdf-link { display:inline-flex; align-items:center; gap:7px; padding:5px 12px 5px 9px; border:1px solid var(--rule);
                 border-radius:8px; background:var(--bg-soft); color:var(--text); font-weight:600; line-height:1.2; white-space:nowrap; }
 .act-pdf-link:hover { background:#fff; border-color:var(--link); color:var(--link); text-decoration:none; }
@@ -335,6 +337,21 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
 .act-pdf-link:hover .pdf-icon { color:var(--link); }
 .act-pdf-lang { font-weight:400; color:var(--link); }
 .act-pdf-link:hover .act-pdf-lang { text-decoration:underline; }
+/* Act page (owner, 2026-12-05): the PDF right of the title, where the infobox was: the download page's icon, its
+   down arrow moving, "Download PDF", language and size. One row below the introduction at <= 900px. */
+.act-pdf-card { flex:0 0 150px; margin:0; padding:0; font-size:13.5px; }
+.pdf-card-link { display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 10px 8px; border:1px solid var(--bg-head);
+                 border-radius:12px; background:#fff; color:var(--text); text-align:center; transition:border-color .15s, box-shadow .15s; }
+.pdf-card-link[hidden] { display:none; }
+.pdf-card-link:hover { border-color:#e53935; box-shadow:0 2px 10px rgba(229,57,53,.15); text-decoration:none; }
+.pdf-card-icon { flex:none; display:block; width:58px; height:75px; }
+.pdf-card-text { display:flex; flex-direction:column; gap:1px; line-height:1.4; min-width:0; }
+.pdf-card-kind { font-weight:600; }
+.pdf-card-link:hover .act-pdf-lang { text-decoration:underline; }
+.pdf-card-arrow { animation:pdf-arrow 1.8s ease-in-out infinite; }
+.pdf-card-link:hover .pdf-card-arrow { animation-duration:.8s; }
+@keyframes pdf-arrow { 0%, 55%, 100% { transform:translateY(-5px); opacity:1; } 25% { transform:translateY(6px); opacity:1; } 40% { transform:translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .pdf-card-arrow { animation:none; } .pdf-card-link { transition:none; } }
 .lang-pick { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); }
 .lang-pick select { height:34px; border:1px solid var(--rule); border-radius:6px; background:#fff; color:var(--text); font:inherit; font-size:14px; padding:0 6px; }
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
@@ -508,7 +525,9 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
   .foot-grid { grid-template-columns:repeat(3, 1fr); gap:24px 32px; }
   .foot-grid > :first-child { grid-column:1 / -1; }
   .site-footer p { max-width:560px; }
-  .infobox { flex-basis:100%; }
+  .act-pdf-card { flex:1 1 100%; }
+  .pdf-card-link { flex-direction:row; gap:8px; padding:6px 12px 6px 6px; text-align:left; }
+  .pdf-card-icon { width:42px; height:54px; }
 }
 @media (max-width: 640px) {
   .container { padding:0 16px; }
@@ -518,6 +537,7 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
   .home-hero { padding:18px 16px 16px; }
   .home-hero h1 { font-size:28px; }
   .page-head h1, .act-head h1 { font-size:26px; }
+  .act-head:has(.act-facts) { margin-bottom:28px; }
   .hero-search { flex-direction:column; gap:8px; }
   .hero-search .input, .home-hero .hero-search .input { border-right:1px solid var(--rule); border-radius:8px; }
   .hero-search .btn, .home-hero .hero-search .btn { border-radius:8px; }
@@ -527,7 +547,7 @@ h1, .page-head h1, .act-head h1 { font-family:var(--serif); font-weight:400; }
   .sec-body { padding-left:0; }
   .doclist li { flex-wrap:wrap; }
   .doclist .d { width:auto; }
-  .kv th { width:40%; }
+  .kv th, .act-facts .kv th { width:40%; }
   /* Footer on phones (owner, 2026-11-27): everything centred, in bands parted by thin rules: the logo with the
      site's line and contact details; Laws and Policies side by side; Official sources on one row; the disclaimer. */
   .site-footer { margin-top:32px; padding:24px 0 20px; text-align:center; }

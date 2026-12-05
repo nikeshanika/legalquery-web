@@ -20,7 +20,8 @@ use LegalQueryWeb\Jurisdiction;
 use LegalQueryWeb\Url;
 
 $several = count(Jurisdiction::codes()) > 1;
-$examples = ['Bharatiya Nyaya Sanhita', 'arbitration', 'companies', '37 of 2020', '2023'];
+// Well-known Acts (owner, 2026-12-05).
+$examples = ['Bharatiya Nyaya Sanhita', 'Constitution of India', 'Right to Information', 'Consumer Protection'];
 ?>
 <section class="home-hero">
   <h1>Laws of India</h1>

@@ -54,27 +54,13 @@ final class BillController extends Controller
     public function details(string $bill): void
     {
         $row = $this->loadBill($bill, 'details');
-        $rows = ['Title' => (string) $row['title']];
-        $rows['Bill No.'] = self::number($row);
-        $rows['To be cited as'] = (string) ($row['act_title'] ?? '');
-        $rows['Long title'] = (string) ($row['long_title'] ?? '');
-        $rows['Introduced in'] = (string) ($row['house'] ?? '');
-        $rows['Ministry'] = (string) ($row['ministry'] ?? '');
-        $rows['Moved by'] = (string) ($row['moved_by'] ?? '');
-        foreach ((array) $row['stages'] as $stage) {
-            if (is_array($stage) && ($stage['label'] ?? '') !== '') {
-                $rows[(string) $stage['label']] = format_date((string) ($stage['date'] ?? '')) ?: '–';
-            }
+        if (!self::hasDetails($row)) {
+            // No Statement or memorandum: no such tab (the details table is in every tab's header), so on to the Bill.
+            throw new Redirect(Url::bill($bill), 301);
         }
-        $rows['Status'] = (string) ($row['status'] ?? '');
-        $rows['Text shown'] = (string) ($row['text_version'] ?? '');
-        $rows['Source'] = (string) ($row['source'] ?? '');
-        $rows['Clauses'] = (string) count($row['clauses']);
-        $rows['Last checked'] = format_date((string) ($row['last_checked_at'] ?? ''));
         $this->view->page('bill-details', [
             'act' => $row,
             'tabs' => $this->tabs($row, 'details'),
-            'rows' => array_filter($rows, static fn(string $v): bool => $v !== '' && $v !== '0'),
         ], [
             'nav' => 'acts',
             'title' => $row['title'] . ' – Bill details and status',
@@ -157,6 +143,16 @@ final class BillController extends Controller
     }
 
     /**
+     * Whether the Bill's /details tab has anything to show: the Statement of Objects and Reasons or a memorandum.
+     *
+     * @param array<string, mixed> $bill bill.json
+     */
+    public static function hasDetails(array $bill): bool
+    {
+        return ($bill['statement_html'] ?? '') !== '' || ($bill['memorandum_html'] ?? '') !== '';
+    }
+
+    /**
      * Clauses, Bill Details, Annexure (when the Bill has one).
      *
      * @param array<string, mixed> $bill
@@ -165,10 +161,12 @@ final class BillController extends Controller
      */
     private function tabs(array $bill, string $active): array
     {
-        $tabs = [
-            ['label' => 'Clauses', 'count' => count($bill['clauses']), 'url' => Url::bill($bill['slug']), 'active' => $active === ''],
-            ['label' => 'Bill Details', 'count' => null, 'url' => Url::bill($bill['slug'], 'details'), 'active' => $active === 'details'],
-        ];
+        $tabs = [['label' => 'Clauses', 'count' => count($bill['clauses']), 'url' => Url::bill($bill['slug']), 'active' => $active === '']];
+        if (self::hasDetails($bill)) {
+            // Named after what it holds: the "Bill Details" table is in every tab's header (owner, 2026-12-05).
+            $label = ($bill['statement_html'] ?? '') !== '' ? 'Objects & Reasons' : 'Financial Memorandum';
+            $tabs[] = ['label' => $label, 'count' => null, 'url' => Url::bill($bill['slug'], 'details'), 'active' => $active === 'details'];
+        }
         if (($bill['annexure_html'] ?? '') !== '') {
             $tabs[] = ['label' => 'Annexure', 'count' => null, 'url' => Url::bill($bill['slug'], 'annexure'), 'active' => $active === 'annexure'];
         }

@@ -14,7 +14,7 @@ highlight "States" in the menu and their breadcrumb is Home › States › <Stat
 | `/states` | States and Union Territories on the site, A to Z, with Act/section counts (404 while none is exported); in the menu and footer only when one is |
 | `/privacy-policy`, `/terms-of-service`, `/legal-disclaimer` | The site's policy pages (owner, 2026-11-27): text from `pages/<slug>.html`, linked in the footer; `noindex, follow` and not in the sitemap (the text is the same as legalquery.in's) |
 | `/acts/central/{bill}` | A Bill passed by Parliament that is not on India Code yet (owner, 2026-12-04; `content/bills/`, docs/CONTENT.md), among the Central Acts (owner, same day): a Bill slug ends in `-bill-YYYY`, so no Act has it; shown when no Act has the slug. Clauses tab: every clause on one page (paged as `…/page/2` only past 300 clauses, `BillController::PER_PAGE`), with its status and which text it is ("As introduced in Lok Sabha"); breadcrumb Home › Central Acts; the menu marks Central Acts. Listed first in `/acts/central`, its year's page and home's "Recent Central Acts" (`Content::listed`); no menu item |
-| `/acts/central/{bill}/details` | Bill Details: number, House, status and dates, source, Statement of Objects and Reasons, Financial Memorandum |
+| `/acts/central/{bill}/details` | "Objects & Reasons" tab: Statement of Objects and Reasons, Financial Memorandum (number, House, status and dates, source are in the header of every tab); a Bill with neither has no such tab and the URL 301s to the Bill |
 | `/acts/central/{bill}/annexure` | Annexure: extracts of the Acts the Bill amends, as printed with it (404 when it has none, and for every Act) |
 | `/acts/central/{bill}/clause-3` | **301** to `/acts/central/{bill}#clause-3` (or `…/page/N#…`), like sections |
 | `/acts/central/{bill}…` once it is an Act | **301** to the Act's page (`bill.json` › `act`): Clauses → Sections, Details and Annexure → the Act page / Act Details, a clause → the section of the same number when the Act has one. `/pdf?b={bill}` → 301 to the Act's PDF |
@@ -26,7 +26,7 @@ highlight "States" in the menu and their breadcrumb is Home › States › <Stat
 | `/rules` · `/rules/page/2` | Central Acts that have Rules, newest first, each linking to its tab. Same for `notifications`, `regulations`, `orders`, `ordinances`, `statutes`, `circulars`, `appendices`, `amendments` (404 when no Act has it) |
 | `/acts/central/{act}` · `…/page/2` | Act page, Sections tab (sections paged) |
 | `/acts/central/{act}/schedules` | Schedules tab (404 when the Act has none) |
-| `/acts/central/{act}/details` | Act Details tab (metadata, summary, history) |
+| `/acts/central/{act}/details` | Act Details tab (summary, legislative history); an Act with neither has no such tab and the URL 301s to the Act |
 | `/acts/central/{act}/rules` · `…/page/2` | Linked-document tab: `rules`, `notifications`, `regulations`, `orders`, `ordinances`, `statutes`, `circulars`, `appendices`, `amendments` (404 when empty) |
 | `/acts/central/{act}/section-2a` | **301** to the section inside the Act page: `/acts/central/{act}#section-2a` (or `…/page/N#…` when it is on page N). Sections have no page of their own (owner, 2026-11-03) |
 | `/acts/central/{act}/first-schedule` | **301** to `/acts/central/{act}/schedules#first-schedule` (same rule) |

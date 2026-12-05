@@ -12,10 +12,24 @@
 
   // Header height for the sticky header on laptops (CSS --head-h): section links and the contents column stay below it.
   const header = document.querySelector('.site-header');
-  const setHeadH = () => document.documentElement.style.setProperty('--head-h', header.offsetHeight + 'px');
+  // The header can still grow after the first measure (its menu wraps to a second row on narrow laptops), when the
+  // browser has already scrolled to the "#tabs" / "#section-N" of the URL: then scroll there again, below the header,
+  // unless the reader has moved the page since (owner, 2026-12-05: a tab's page opens at the tab row).
+  let moved = false;
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((type) => {
+    window.addEventListener(type, () => { moved = true; }, { passive: true, once: true });
+  });
+  const setHeadH = () => {
+    const height = header.offsetHeight + 'px';
+    if (document.documentElement.style.getPropertyValue('--head-h') === height) return;
+    document.documentElement.style.setProperty('--head-h', height);
+    const target = moved || !window.location.hash ? null : document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (target) target.scrollIntoView({ block: 'start' });
+  };
   if (header) {
     setHeadH(); // now, before "#section-N" below scrolls to its section
     if ('ResizeObserver' in window) new ResizeObserver(setHeadH).observe(header);
+    window.addEventListener('load', setHeadH);
   }
 
   // Expand / collapse all sections or schedules.

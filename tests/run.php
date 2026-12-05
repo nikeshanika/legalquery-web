@@ -727,7 +727,7 @@ check('bill page: title, note, chapters, all 22 clauses on one page, PDF link', 
     str_contains($html, '"legislationType":"Bill"'),
     str_contains($html, 'indiacode'),
     str_contains($html, '<p class="enacting">BE it enacted by Parliament'),
-    str_contains($html, "href=\"/acts/central/$live/annexure\""),
+    str_contains($html, "href=\"/acts/central/$live/annexure#tabs\""),
     str_contains($html, '<a href="/acts/central">Central Acts</a>'),
     str_contains($html, '<a href="/acts/central" class="active"'),
 ], [true, true, 2, true, true, true, true, true, false, true, true, true, true]);

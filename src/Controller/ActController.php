@@ -89,25 +89,14 @@ final class ActController extends Controller
             return;
         }
         $row = $this->loadAct($jurisdiction, $act);
-        $rows = array_filter([
-            'Short title' => $row['title'],
-            'Long title' => $row['long_title'],
-            'Act number' => $this->number($row),
-            'Act year' => $row['year'],
-            'Enactment date' => format_date($row['enactment_date']),
-            'In force from' => format_date($row['enforcement_date']),
-            'Ministry' => $row['ministry'],
-            'Department' => $row['department'],
-            'Jurisdiction' => Jurisdiction::detail($jurisdiction),
-            'Sections' => (string) count($row['sections']),
-            'Schedules' => (string) count($row['schedules']),
-            'Status' => $row['repeal_status'] === 'not_repealed' ? 'Not repealed' : '',
-            'Last checked' => format_date($row['last_checked_at']),
-        ], fn(string $v): bool => $v !== '' && $v !== '0');
+        if (!self::hasDetails($row)) {
+            // No summary or history: the tab is not shown (the details table is in every tab's header), so the
+            // published URL goes to the Act (owner, 2026-12-05).
+            throw new Redirect(Url::act($jurisdiction, $act), 301);
+        }
         $this->view->page('act-details', [
             'act' => $row,
             'tabs' => $this->tabs($row, 'details'),
-            'rows' => $rows,
         ], [
             'nav' => self::nav($jurisdiction),
             'title' => $this->name($row) . ' – Act details',
@@ -195,7 +184,11 @@ final class ActController extends Controller
         if ($act['schedules']) {
             $tabs[] = ['label' => 'Schedules', 'count' => count($act['schedules']), 'url' => Url::act($where, $slug, 'schedules'), 'active' => $active === 'schedules'];
         }
-        $tabs[] = ['label' => 'Act Details', 'count' => null, 'url' => Url::act($where, $slug, 'details'), 'active' => $active === 'details'];
+        if (self::hasDetails($act)) {
+            // Named after what it holds: the "Act details" table is in every tab's header (owner, 2026-12-05).
+            $label = ($act['summary_html'] ?? '') === '' ? 'History' : (($act['history_html'] ?? '') === '' ? 'Summary' : 'Summary & History');
+            $tabs[] = ['label' => $label, 'count' => null, 'url' => Url::act($where, $slug, 'details'), 'active' => $active === 'details'];
+        }
         foreach (self::TABS as $tab => $collection) {
             if (!empty($act['tabs'][$tab])) {
                 $tabs[] = [
@@ -246,6 +239,16 @@ final class ActController extends Controller
     /**
      * @param array<string, mixed> $act
      */
+    /**
+     * Whether the Act Details tab has anything to show: a summary or a legislative history.
+     *
+     * @param array<string, mixed> $act act.json
+     */
+    public static function hasDetails(array $act): bool
+    {
+        return ($act['summary_html'] ?? '') !== '' || ($act['history_html'] ?? '') !== '';
+    }
+
     private function number(array $act): string
     {
         return $act['act_number'] !== '' ? $act['act_number'] . ' of ' . $act['year'] : '';

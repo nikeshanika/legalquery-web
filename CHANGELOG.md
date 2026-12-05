@@ -44,6 +44,10 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## Pending
 
+- Sitemap (2026-12-05): it still lists `/details` for every Act, also the 10,596 whose `/details` now 301s to the Act
+  (no summary or history). Leaving them out needs a flag in `index.json` (scraper export + `docs/CONTENT.md`): reading
+  every `act.json` in the sitemap runs out of memory (tried).
+
 - Bills (2026-12-04): before going live, the owner gives each Bill's real status and dates (`bill.json` › `status`,
   `status_date`, `stages`: now "PREVIEW – status to be confirmed", no dates). Later the scraper project must write `content/bills/` (docs/CONTENT.md › Bills) from the owner's three
   PDFs: the whole text (enacting formula, clauses, chapters, Statement, memoranda, Annexure with marginal notes and
@@ -91,6 +95,89 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   PDF thumbnails, State Acts when the scraper has them.
 
 ## History
+
+### 2026-12-05 — Act and Bill pages: a tab opens at the tab row, not at the top of the page (owner)
+- Owner: with the details table in the header, a click on a tab loaded the new page at the top, far above the tab.
+  Tab links now end in `#tabs` and the tab row has `id="tabs"` (`partials/act-head.php`, `partials/bill-head.php`;
+  `scroll-margin-top:8px`), so the page opens with the tab row at the top (below the sticky header on laptops). Only
+  the link's fragment: no URL, canonical or sitemap entry changed. Pager links (`/page/N`) still open at the top.
+- site.js (`v=30`): the header's height was measured once before the browser's scroll to the fragment; at ~1024px its
+  menu then wraps to a second row (75px → 123px) and the tab row ended up under the header. Now, when the measured
+  height changes (ResizeObserver, and once on `load`) and the reader has not moved the page, the URL's target is
+  scrolled to again. Same fix for `#section-N` links. `site.css?v=92`.
+- tests/run.php: the Bill page check expects `…/annexure#tabs`.
+- Checks: `node --check site.js`: ok; `php tests/run.php`: 244 checks passed; browser at 1024px: click on "Annexure"
+  on the Bill page → `/annexure#tabs`, tab row at 131px, right under the 123px header (before the site.js fix: 83px,
+  hidden); at 375px `/acts/central/companies-act-2013/rules#tabs`: tab row at 8px.
+
+### 2026-12-05 — Bill pages: the same header as Act pages (owner)
+- `templates/partials/bill-head.php`: the infobox is gone; right of the title and introduction the PDF box
+  (`partials/act-pdfs.php`, `card`: red PDF icon with the moving arrow, "Download PDF", language); below both, full
+  width, the "Bill Details" table (the rows the /details tab had: title, number, stages, status, source …) on every
+  tab; 36px before the Bill note and the tabs. The PDF button of the tab row is gone.
+- The /details tab (URL not changed) holds the Statement of Objects and Reasons and the Financial Memorandum only and
+  is named "Objects & Reasons" ("Financial Memorandum" for a Bill with no Statement), not "Bill Details" twice on a
+  page. A Bill with neither: no such tab, `/details` 301s to the Bill (`BillController::hasDetails()`; none of the 3
+  Bills today). `<title>` ("… – Bill details and status") not changed.
+- site.css: `.infobox` rules removed (not used any more); `.act-pdf-link` (the old button) is not used either, kept.
+  `site.css?v=91`. docs/URLS.md.
+- Checks: `php -l` on the 3 PHP files: no errors; `php tests/run.php`: 244 checks passed; browser,
+  `/acts/central/union-territories-laws-amendment-second-bill-2026` at 1024px (PDF box 150px right of the title,
+  table full width, tabs Clauses / Objects & Reasons / Annexure) and its `/details` at 375px: no horizontal scroll.
+
+### 2026-12-05 — Home: "Try:" examples are well-known Acts (owner)
+- `templates/home.php`: "arbitration" and "companies" replaced by "Constitution of India", "Right to Information" and
+  "Consumer Protection"; "37 of 2020" and "2023" removed (owner); "Bharatiya Nyaya Sanhita" stays (4 chips).
+- Checks: `php tests/run.php`: 244 checks passed; `/search?q=…` for each new chip: the Act of that name is the first
+  result (The Constitution of India; The Right to Information Act, 2005; The Consumer Protection Act, 2019); home at
+  375px: chips wrap, no horizontal scroll.
+
+### 2026-12-05 — Act pages: the table's heading is "Act Details", centred (owner)
+- `partials/act-head.php`: heading "Act details" → "Act Details"; `.act-facts-title` centred. `site.css?v=90`.
+- Checks: `php tests/run.php`: 244 checks passed; page HTML has `<h2 class="act-facts-title">Act Details</h2>`,
+  computed `text-align: center` in the browser.
+
+### 2026-12-05 — Act pages: more room between the Act details table and the tabs (owner)
+- Owner: the table and the tab row ran together. `.act-head` with the table: 36px below it (was 18px), 28px on
+  phones; no extra rule, the tab row has its own. Bills unchanged. `site.css?v=89`.
+- Checks: browser, `/acts/central/national-sports-governance-act-2025/details` at desktop width and 375px (below).
+
+### 2026-12-05 — Act pages: the "Act Details" tab is now "Summary & History" (owner)
+- Owner: "Act details" was on the page twice (the header table's heading and the tab). The tab (`/details`, URL not
+  changed) is named after what it holds: "Summary & History" (792 Acts), "History" (45, no summary) or "Summary"
+  (7, no history); `ActController::tabs()`. The breadcrumb on that tab follows the label.
+- Not changed: the page's `<title>` ("… – Act details") and description (**owner to decide**, SEO).
+- Checks: `php tests/run.php`: 244 checks passed; browser, `/acts/central/national-sports-governance-act-2025/details`:
+  tabs "Sections", "Summary & History" (active).
+
+### 2026-12-05 — Act pages: the PDF at the top right, as the download page's icon with a moving arrow (owner)
+- Header of an Act page (`templates/partials/act-head.php`): title and introduction on the left (narrower), and on the
+  right, where the infobox was, the PDF box (`.act-pdf-card`, 150px); below both, full width, the "Act details" table.
+  At ≤ 900px the PDF box is a row under the introduction (icon left, text right).
+- The PDF box replaces the PDF button of the tab row on Act pages (`partials/act-pdfs.php`, `card`): the download
+  page's red PDF icon drawn inline (same picture as `pdf-thumb-demo.svg`), "Download PDF", language (no size; owner); the icon's
+  down arrow moves down and back every 1.8s, faster on hover (`pdf-arrow` in site.css; off with
+  `prefers-reduced-motion`). Same links and `data-lang` as before, so the language menu still picks the PDF.
+- Bills not changed: the button at the right of the tab row, with its old look. `site.css?v=88`.
+- The PDF download page (`templates/pdf-check.php`) was changed by mistake the same day and put back as it was
+  (owner: not asked for): no change there, `site.js` unchanged (`v=29`).
+- Checks: `php -l` on both partials: no errors; `php tests/run.php`: 244 checks passed; browser,
+  `/acts/central/companies-act-2013` at 1024px (PDF box 150px right of the title column, table full width below;
+  arrow animation `pdf-arrow` running) and 375px (PDF row under the introduction), no horizontal scroll.
+
+### 2026-12-05 — Act pages: "Act details" table in the header on every tab; infobox removed (owner)
+- Owner: the "Act details" table of the Act Details tab moves out of the tab's page into the Act's header, after
+  `.act-head-main`, on every tab; the infobox goes. `templates/partials/act-head.php` builds the rows (same rows as
+  before; "Ministry" without the "NO MINISTRY /" placeholder) and shows them in `.act-facts` (right of the title and
+  introduction on wide screens, full width below them at ≤ 900px). `ActController::details()` no longer makes them.
+- Same day, owner: header blocks one below the other, both full width (`.act-head-main`, then `.act-facts`), on all
+  screen sizes; label column 220px (40% at ≤ 640px).
+- The Act Details tab now holds Summary and Legislative history only. 10,596 of 11,440 Acts have neither: for them the
+  tab is **not shown** and `/details` **301s to the Act** (owner: hide the tab; `ActController::hasDetails()`).
+- Bills not changed (`bill-head.php` keeps its `.infobox`). No URL changed.
+- Checks: `php -l`: no errors; `php tests/run.php`: 244 checks passed; browser at desktop width and 375px: table
+  full width below the introduction, no horizontal scroll; `/acts/west-bengal/west-dinajpur-union-boards-act-1950`:
+  only the Sections tab, its `/details` → 301 to the Act; `/acts/central/companies-act-2013/details` 200 with the tab.
 
 ### 2026-12-04 — Bills among the Central Acts: `/acts/central/{bill}`; no Bills menu (owner)
 - Owner: the Bills' pages go under the Central Acts (`/acts/central/union-territories-laws-amendment-second-bill-2026`,
