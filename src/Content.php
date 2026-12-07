@@ -445,7 +445,12 @@ final class Content
         if ($bill === null || ($bill['format'] ?? null) !== self::BILLS_FORMAT) {
             return null;
         }
-        return ['slug' => $slug] + $bill + ['title' => '', 'clauses' => [], 'files' => [], 'stages' => [], 'act' => null];
+        $bill = ['slug' => $slug] + $bill + ['title' => '', 'clauses' => [], 'files' => [], 'stages' => [], 'act' => null];
+        // AI translations of the Bill's own PDF (2026-12-07, user): same folder layout as an Act's (aiFiles).
+        if ($this->aiDir !== '') {
+            $bill['ai_files'] = $this->aiFiles((array) $bill['files']);
+        }
+        return $bill;
     }
 
     /**

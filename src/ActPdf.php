@@ -50,25 +50,39 @@ final class ActPdf
             };
             $out[] = ['v' => $v, 'href' => Url::actPdf((string) $act['jurisdiction'], (string) $act['slug'], $v)] + $choice;
         }
-        // AI translations (Content::aiFiles, demo): after the official PDFs, marked `ai`, never official.
-        // No AI Hindi when the Act already has an official Hindi PDF (Hindi or English + Hindi; owner 2026-11-21).
-        $officialHindi = (bool) array_intersect(['hi', 'bi'], array_column($out, 'lang'));
-        foreach ($act['ai_files'] ?? [] as $file) {
+        return [...$out, ...self::aiChoices($act, $out,
+            static fn(string $v): string => Url::actPdf((string) $act['jurisdiction'], (string) $act['slug'], $v))];
+    }
+
+    /**
+     * AI translations (Content::aiFiles, demo) of an Act or Bill: after its official PDFs, marked `ai`, never official.
+     * No AI Hindi when it already has an official Hindi PDF (Hindi or English + Hindi; owner 2026-11-21).
+     *
+     * @param array<string, mixed> $doc act.json or bill.json with `ai_files`
+     * @param list<array<string, mixed>> $official its official choices
+     * @param callable(string): string $href URL of a `v`
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function aiChoices(array $doc, array $official, callable $href): array
+    {
+        $officialHindi = (bool) array_intersect(['hi', 'bi'], array_column($official, 'lang'));
+        $out = [];
+        foreach ($doc['ai_files'] ?? [] as $file) {
             $lang = (string) ($file['language'] ?? '');
             if (!isset(Content::AI_LANGUAGES[$lang], self::AI_LABEL[$lang]) || ($lang === 'hi' && $officialHindi)) {
                 continue;
             }
             $v = "$lang-ai";
             $out[] = $file + ['v' => $v, 'lang' => $lang, 'label' => self::AI_LABEL[$lang], 'ai' => true,
-                'name' => $act['slug'] . '-' . Content::AI_LANGUAGES[$lang],
-                'href' => Url::actPdf((string) $act['jurisdiction'], (string) $act['slug'], $v)];
+                'name' => $doc['slug'] . '-' . Content::AI_LANGUAGES[$lang], 'href' => $href($v)];
         }
         return $out;
     }
 
     /**
      * A Bill's PDFs (owner, 2026-12-04), like choices() for an Act: `v` the same way, `href` /pdf?b={bill}[&v=…],
-     * `name` the Bill slug plus its language word. No AI translations.
+     * `name` the Bill slug plus its language word. AI translations of its PDF after them, as for an Act (2026-12-07).
      *
      * @param array<string, mixed> $bill bill.json
      *
@@ -89,7 +103,7 @@ final class ActPdf
             };
             $out[] = ['v' => $v, 'href' => Url::billPdf((string) $bill['slug'], $v)] + $choice;
         }
-        return $out;
+        return [...$out, ...self::aiChoices($bill, $out, static fn(string $v): string => Url::billPdf((string) $bill['slug'], $v))];
     }
 
     /** Button text of an AI translation: the language in its own script + "AI translation". */

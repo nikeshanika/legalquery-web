@@ -117,7 +117,7 @@ final class FileController extends Controller
     private function billPdf(string $b, string $v, bool $download, array $actParams): void
     {
         if (array_filter($actParams, static fn(string $p): bool => $p !== '') || !preg_match(self::SLUG, $b)
-            || ($v !== '' && !preg_match('/^[a-z]{2,3}(?:-[1-9]\d*)?$/', $v))) {
+            || ($v !== '' && !preg_match('/^[a-z]{2,3}(?:-[1-9]\d*|-ai)?$/', $v))) {
             throw new HttpError(404);
         }
         $bill = $this->content->bill($b) ?? throw new HttpError(404);
@@ -140,11 +140,16 @@ final class FileController extends Controller
         $file ?? throw new HttpError(404);
         $self = (string) $file['href'];
         $this->canonicalRequest(Url::withDownload($self, $download));
-        $path = $this->content->billPdfPath($b, $file) ?? throw new HttpError(404);
+        $ai = !empty($file['ai']);
+        // An AI translation's path comes from Content::aiFiles (config folder + checksum + language), not the URL.
+        $path = $ai
+            ? (is_file((string) $file['path']) ? (string) $file['path'] : throw new HttpError(404))
+            : ($this->content->billPdfPath($b, $file) ?? throw new HttpError(404));
         $name = $file['name'] . '.pdf';
         $rows = array_filter([
             'Bill No.' => BillController::number($bill),
-            'Document' => 'The Bill' . (($bill['text_version'] ?? '') !== '' ? ', ' . lcfirst((string) $bill['text_version']) : ''),
+            'Document' => $ai ? 'AI translation of the Bill: not official, not reviewed'
+                : 'The Bill' . (($bill['text_version'] ?? '') !== '' ? ', ' . lcfirst((string) $bill['text_version']) : ''),
             'Status' => (string) ($bill['status'] ?? ''),
             'Language' => (string) $file['label'],
             'Size' => format_size((int) filesize($path)),
@@ -153,11 +158,12 @@ final class FileController extends Controller
         $others = [];
         foreach ($choices as $choice) {
             if ($choice['href'] !== $self) {
-                $others[] = ['label' => $choice['label'], 'lang' => $choice['lang'], 'href' => $choice['href'], 'ai' => false];
+                $others[] = ['label' => $choice['label'], 'lang' => $choice['lang'], 'href' => $choice['href'], 'ai' => !empty($choice['ai'])];
             }
         }
-        $info = ['title' => (string) $bill['title'], 'rows' => $rows, 'back' => Url::bill($b), 'others' => $others, 'notice' => '',
-            'lang' => (string) $file['lang'], 'ai' => false, 'others_title' => 'Other PDFs of this Bill'];
+        $info = ['title' => (string) $bill['title'], 'rows' => $rows, 'back' => Url::bill($b), 'others' => $others,
+            'notice' => $ai ? self::aiNotice((string) $file['lang'], 'Bill') : '',
+            'lang' => (string) $file['lang'], 'ai' => $ai, 'others_title' => 'Other PDFs of this Bill'];
         $this->send($path, $name, $self, $download, 'public, max-age=86400', self::etag((string) ($file['sha256'] ?? hash_file('sha256', $path))), $self, $info);
     }
 
@@ -411,12 +417,12 @@ final class FileController extends Controller
      * The notice the download page of an AI translation shows above Open / Download (owner, 2026-11-25), e.g.
      * "Please note: you are about to open or download the Gujarati AI translation of this Act. …".
      */
-    public static function aiNotice(string $lang): string
+    public static function aiNotice(string $lang, string $kind = 'Act'): string
     {
         $name = ucfirst(preg_replace('/-ai$/', '', Content::AI_LANGUAGES[$lang] ?? '') ?: 'AI');
-        return "Please note: you are about to open or download the $name translation of this Act. It was made by AI: "
+        return "Please note: you are about to open or download the $name translation of this $kind. It was made by AI: "
             . 'it is not official, not issued or certified by the Government of India, and not yet reviewed. '
-            . 'Only the official PDF of the Act is the authoritative text.';
+            . "Only the official PDF of the $kind is the authoritative text.";
     }
 
     /**

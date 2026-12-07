@@ -662,6 +662,16 @@ check('bill pdf path stays in its folder', [
 ], [true, null, null, null]);
 check('bill pdf choices', array_map(static fn(array $c): array => [$c['v'], $c['href'], $c['name']], LegalQueryWeb\ActPdf::billChoices($bc->bill($live))),
     [['', "/pdf?b=$live", $live], ['hi', "/pdf?b=$live&v=hi", "$live-hindi"]]);
+// AI translations of a Bill's PDF (2026-12-07): like an Act's, after the official PDFs; no AI Hindi beside an official Hindi PDF.
+$billAi = "$bd/ai-translations";
+foreach (['bn', 'hi'] as $lang) {
+    mkdir("$billAi/{$billFiles[0]['sha256']}/$lang/v1", 0777, true);
+    file_put_contents("$billAi/{$billFiles[0]['sha256']}/$lang/v1/document.pdf", $tinyPdf("Bill AI $lang"));
+}
+check('bill pdf choices with AI', array_map(static fn(array $c): array => [$c['v'], $c['href'], $c['name'], !empty($c['ai'])],
+    LegalQueryWeb\ActPdf::billChoices((new Content($bd, $billAi))->bill($live))),
+    [['', "/pdf?b=$live", $live, false], ['hi', "/pdf?b=$live&v=hi", "$live-hindi", false], ['bn-ai', "/pdf?b=$live&v=bn-ai", "$live-bengali-ai", true]]);
+check('ai notice for a bill', str_contains(\LegalQueryWeb\Controller\FileController::aiNotice('bn', 'Bill'), 'translation of this Bill') && str_contains(\LegalQueryWeb\Controller\FileController::aiNotice('bn', 'Bill'), 'official PDF of the Bill'), true);
 
 // Redirects, in process (BillController throws them before anything is printed).
 $billCtl = static function (string $method, string ...$args) use ($bc): string {

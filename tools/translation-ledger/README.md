@@ -35,6 +35,18 @@ files differ becomes `changed` and nothing is overwritten.
 `translation.json` (+ RAG) and records `text_only_no_pdf`, so PostgreSQL gets them and the site shows nothing until a
 package with their `document.pdf` arrives.
 
+**Owner's project folder with PDFs but no database or manifest** (e.g. `project_filtered_*`):
+`python3 -I ledger.py import-dir <folder>/project --catalog <an owner indiacode.sqlite> --archive <the .7z>`. Each
+`document.pdf` must hash to its `translation.json` `translated_sha256`; a text-only key gets its PDF (back to
+received, then `match` + `stage`). Folders in the `section-html-v1` format (`translation.<lang>.pdf`) are counted, not
+imported.
+
+**Section-html translations (PDF only) and Bills.** The owner's newer `section-html-v1` folders (`manifest.json`,
+`translation.<lang>.pdf`): `import-section-pdf <project> --ids 3421,3422` imports just the PDF (no text JSON, so
+PostgreSQL is unchanged). `match` also knows the site's Bill PDFs (`content/bills/*/bill.json`). When the owner
+translated another copy of a PDF the site has, compare the text first, then `edition --site ../.. --ids … --site-pdf
+bills/<slug>/pdf/<file>.pdf --note "…"` attaches them to the site's PDF.
+
 ## Send translations to the site
 
 ```bash

@@ -8,6 +8,8 @@ text JSON (+ RAG) next to it in <site>/translations/ (since 2026-12-01; --text D
   ledger.py import  HANDOVER_DIR                 record every translation of one handover package
   ledger.py import-text PROJECT_DIR             the owner's project archive without PDFs: its draft_ready
                                                  translations not in the ledger yet, text only (no PDF)
+  ledger.py import-dir PROJECT_DIR --catalog DB --archive FILE   an owner project folder WITH PDFs but no database
+                                                 or manifest: translations/<sha>/<lang>/vN/{translation.json,document.pdf}
   ledger.py match   --site ../..     find each source PDF on the site, decide matched/blocked
   ledger.py stage   --site ../.. --ids 198,2929   copy into <site>/translations, verify SHA-256
                                                  (a PDF whose text says "India Code" is blocked, not copied)
@@ -264,13 +266,174 @@ def cmd_import_text(conn, args):
           f"{missing} without translation.json")
 
 
+def cmd_import_dir(conn, args):
+    """An owner project folder that has translations/<sha>/<lang>/vN/ with translation.json AND document.pdf, but no
+    database or manifest (e.g. project_filtered_*). Every document.pdf must hash to its translation.json's
+    translated_sha256. Jurisdiction, record UUID and Act ID come from an owner pdf_catalog (--catalog, an
+    indiacode.sqlite, opened read only). A key we hold as text only (`import-text`) gets its PDF: back to received, so
+    `match` + `stage` add document.pdf. Folders in other formats (section-html-v1) are only counted."""
+    root = Path(args.project).resolve()
+    archive = Path(args.archive).resolve()
+    cat = sqlite3.connect(f"file:{Path(args.catalog).resolve()}?immutable=1", uri=True)
+    cat.row_factory = sqlite3.Row
+    name = root.parent.name
+    old = conn.execute("SELECT * FROM handovers WHERE name = ?", (name,)).fetchone()
+    asha = sha256_file(archive)
+    if old and old["manifest_sha256"] != asha:
+        sys.exit(f"{name} was imported before from a different archive")
+    found = sorted(root.glob("translations/*/*/v*/translation.json"))
+    counts: dict[str, int] = {}
+    def bump(k):
+        counts[k] = counts.get(k, 0) + 1
+    with conn:
+        hid = old["id"] if old else conn.execute(
+            "INSERT INTO handovers(name, path, schema_version, created_at_utc, imported_at_utc, manifest_sha256,"
+            " translations, verification_status) VALUES (?,?,?,?,?,?,?,?)",
+            (name, str(root), "owner project folder with PDFs (no database/manifest)", None, now(), asha, 0,
+             "7z test ok; document.pdf SHA-256 = translated_sha256 checked per translation")).lastrowid
+        for tj in found:
+            m = json.loads(tj.read_text()).get("translation") or {}
+            if not m.get("id"):
+                bump("other format (not imported)")
+                continue
+            pdf = tj.parent / "document.pdf"
+            if m.get("status") != "draft_ready" or not pdf.is_file():
+                bump("not draft_ready or no document.pdf")
+                continue
+            if sha256_file(pdf) != m.get("translated_sha256"):
+                bump("document.pdf SHA-256 differs from translation.json (not imported)")
+                continue
+            rel = lambda f: str(f.relative_to(root))
+            rag = tj.parent / "document.rag.json"
+            text_sha, rag_sha = sha256_file(tj), (sha256_file(rag) if rag.is_file() else None)
+            key = f"indiacode-translation:{m['id']}:v{m['version']}"
+            cur = conn.execute("SELECT * FROM translations WHERE key = ?", (key,)).fetchone()
+            if cur is not None:
+                if cur["pdf_sha256"] != m["translated_sha256"] or cur["source_sha256"] != m["source_sha256"]:
+                    set_status(conn, key, cur["status"], "changed", f"{name}: pdf {m['translated_sha256'][:12]} "
+                               f"(was {cur['pdf_sha256'][:12]})", hid, last_handover_id=hid)
+                    bump("changed")
+                elif not cur["pdf_package_path"]:  # we had it as text only: the PDF has arrived
+                    if (cur["text_json_sha256"], cur["rag_sha256"]) != (text_sha, rag_sha):
+                        set_status(conn, key, cur["status"], "changed", f"{name}: PDF arrived but translation.json "
+                                   f"differs ({text_sha[:12]}, was {cur['text_json_sha256'][:12]})", hid,
+                                   last_handover_id=hid)
+                        bump("changed")
+                        continue
+                    conn.execute("UPDATE translations SET pdf_package_path = ?, pdf_md5 = ?, last_handover_id = ? "
+                                 "WHERE key = ?", (rel(pdf), m.get("translated_md5"), hid, key))
+                    if cur["status"] in ("staged", "matched", "blocked", "unmatched"):
+                        set_status(conn, key, cur["status"], "received", f"PDF arrived in {name}", hid,
+                                   staged_at_utc=None)
+                        conn.execute("UPDATE translations SET status_reason = NULL WHERE key = ?", (key,))
+                    bump("PDF added to a text-only translation")
+                else:
+                    conn.execute("UPDATE translations SET last_handover_id = ? WHERE key = ?", (hid, key))
+                    bump("already in the ledger")
+                continue
+            c = cat.execute("SELECT record_uuid, act_id, jurisdiction, title FROM pdf_catalog WHERE id = ?",
+                            (m.get("source_file_id"),)).fetchone()
+            if c is None:
+                bump("source not in --catalog (not imported)")
+                continue
+            v = {"translation_id": m["id"], "version": m["version"], "language": m["target_language"],
+                 "language_name": m.get("target_language_name"), "title": m.get("source_title") or c["title"],
+                 "jurisdiction": c["jurisdiction"],
+                 "publication_eligibility": "pending_independent_review" if c["jurisdiction"] == "CENTRAL"
+                 else "requires_state_language_scope_review",
+                 "ai_name": m.get("ai_name"), "ai_provider": m.get("ai_provider"),
+                 "translation_date": m.get("translation_date"), "source_sha256": m["source_sha256"],
+                 "source_md5": m.get("source_md5"), "record_uuid": c["record_uuid"], "act_id": c["act_id"],
+                 "source_package_path": None, "pdf_sha256": m["translated_sha256"], "pdf_md5": m.get("translated_md5"),
+                 "pdf_package_path": rel(pdf), "pdf_pages": m.get("output_page_count"), "text_json_sha256": text_sha,
+                 "text_json_package_path": rel(tj), "rag_sha256": rag_sha,
+                 "rag_package_path": rel(rag) if rag_sha else None, "page_map_package_path": None,
+                 "source_review_issue_count": None}
+            conn.execute(
+                f"INSERT INTO translations(key, {', '.join(v)}, first_handover_id, last_handover_id, status,"
+                f" updated_at_utc) VALUES (?, {', '.join('?' * len(v))}, ?, ?, 'received', ?)",
+                [key, *v.values(), hid, hid, now()])
+            conn.execute("INSERT INTO events(at_utc, key, to_status, handover_id) VALUES (?,?,?,?)",
+                         (now(), key, "received", hid))
+            bump("new")
+        if not old:
+            conn.execute("UPDATE handovers SET translations = ?, new = ?, unchanged = ?, changed = ? WHERE id = ?",
+                         (len(found), counts.get("new", 0), counts.get("already in the ledger", 0),
+                          counts.get("changed", 0), hid))
+    print(f"{name}: {len(found)} translation.json")
+    for k in sorted(counts):
+        print(f"{counts[k]:6}  {k}")
+
+
+def cmd_import_section_pdf(conn, args):
+    """Translations in the owner's newer section-html-v1 format (translations/<sha>/<lang>/vN/manifest.json +
+    translation.<lang>.pdf), for the given translation IDs only, from a project folder already in the ledger
+    (`import-dir`). PDF only: their translation.json is section HTML that legalquery-ai does not read, so no text JSON
+    is staged and PostgreSQL is not changed. The PDF's SHA-256 must equal the manifest's artifacts entry."""
+    root = Path(args.project).resolve()
+    h = conn.execute("SELECT * FROM handovers WHERE path = ?", (str(root),)).fetchone()
+    if h is None:
+        sys.exit(f"{root}: not in the ledger; run import-dir first")
+    want = set(ids_arg(args.ids))
+    found = {}
+    for mf in sorted(root.glob("translations/*/*/v*/manifest.json")):
+        m = json.loads(mf.read_text())
+        if m.get("translation_id") in want:
+            found[m["translation_id"]] = (mf, m)
+    if want - set(found):
+        sys.exit(f"no section-html manifest for {sorted(want - set(found))}")
+    new = same = 0
+    with conn:
+        for tid in sorted(found):
+            mf, m = found[tid]
+            sha, lang, ver = mf.parts[-4], mf.parts[-3], int(mf.parts[-2][1:])
+            pdf = mf.parent / f"translation.{lang}.pdf"
+            psha = sha256_file(pdf)
+            if (m.get("artifacts") or {}).get(pdf.name) not in (None, psha):
+                sys.exit(f"{pdf}: SHA-256 differs from its manifest")
+            tj = json.loads((mf.parent / "translation.json").read_text())
+            prov = tj.get("provenance") or {}
+            key = f"indiacode-translation:{tid}:v{ver}"
+            if conn.execute("SELECT 1 FROM translations WHERE key = ?", (key,)).fetchone():
+                same += 1
+                continue
+            v = {"translation_id": tid, "version": ver, "language": lang, "language_name": None,
+                 "title": tj.get("source_title") or m.get("title"), "jurisdiction": "CENTRAL",
+                 "publication_eligibility": "pending_independent_review", "ai_name": prov.get("ai_name"),
+                 "ai_provider": prov.get("ai_provider"), "translation_date": (m.get("recorded_at_utc") or "")[:10] or None,
+                 "source_sha256": sha, "source_md5": None, "record_uuid": None, "act_id": None,
+                 "source_package_path": None, "pdf_sha256": psha, "pdf_md5": None,
+                 "pdf_package_path": str(pdf.relative_to(root)), "pdf_pages": m.get("output_pages"),
+                 "text_json_sha256": None, "text_json_package_path": "", "rag_sha256": None, "rag_package_path": None,
+                 "page_map_package_path": None, "source_review_issue_count": None}
+            conn.execute(
+                f"INSERT INTO translations(key, {', '.join(v)}, first_handover_id, last_handover_id, status,"
+                f" updated_at_utc) VALUES (?, {', '.join('?' * len(v))}, ?, ?, 'received', ?)",
+                [key, *v.values(), h["id"], h["id"], now()])
+            conn.execute("INSERT INTO events(at_utc, key, to_status, reason, handover_id) VALUES (?,?,?,?,?)",
+                         (now(), key, "received", f"section-html-v1, PDF only ({m.get('status') or 'no status'})", h["id"]))
+            new += 1
+    print(f"{new} imported (PDF only), {same} already in the ledger")
+
+
 def site_files(site: Path) -> dict[str, str]:
     out: dict[str, str] = {}
     for f in glob.glob(str(site / "content" / "files" / "*.json")):
         out.update(json.loads(Path(f).read_text()))
+    # Bills (content/bills/<slug>/bill.json, owner 2026-12-04) are not in files/: their own PDFs count too.
+    for f in glob.glob(str(site / "content" / "bills" / "*" / "bill.json")):
+        for pdf in json.loads(Path(f).read_text()).get("files", []):
+            if pdf.get("sha256") and pdf.get("path"):
+                out.setdefault(pdf["sha256"], pdf["path"])
     if not out:
         sys.exit(f"{site}/content/files/*.json not found: export the site content first")
     return out
+
+
+def doc_json(site: Path, folder: str) -> dict:
+    """act.json of an Act folder, or bill.json of a Bill folder (bills/<slug>)."""
+    name = "bill.json" if folder.startswith("bills/") else "act.json"
+    return json.loads((site / "content" / folder / name).read_text())
 
 
 def site_holders(site: Path) -> dict[str, list[str]]:
@@ -290,7 +453,7 @@ def official_hindi_elsewhere(site: Path, holders: list[str], acts: dict[str, dic
     has_official_hindi: language hi/bi or a file named H<digits>…), else None."""
     for act_dir in holders:
         if act_dir not in acts:
-            acts[act_dir] = json.loads((site / "content" / act_dir / "act.json").read_text())
+            acts[act_dir] = doc_json(site, act_dir)
         for f in acts[act_dir].get("files", []):
             name = str(f.get("filename") or "")
             if f.get("language") in ("hi", "bi") or re.match(r"(?i)h[0-9]", name):
@@ -317,7 +480,7 @@ def cmd_match(conn, args):
             else:
                 act_dir = path.split("/pdf/")[0]
                 if act_dir not in acts:
-                    acts[act_dir] = json.loads((site / "content" / act_dir / "act.json").read_text())
+                    acts[act_dir] = doc_json(site, act_dir)
                 langs = sorted({str(f.get("language")) for f in acts[act_dir].get("files", [])})
                 official = ",".join(langs)
                 if t["jurisdiction"] != "CENTRAL":
@@ -366,7 +529,9 @@ def cmd_stage(conn, args):
             continue
         handover = Path(conn.execute("SELECT path FROM handovers WHERE id = ?", (t["last_handover_id"],)).fetchone()[0])
         text_only = not t["pdf_package_path"]
-        if text_only:  # no PDF in the package: check the translated text itself
+        if not t["text_json_package_path"]:
+            pdf_text_ = pdf_text(handover / t["pdf_package_path"])
+        elif text_only:  # no PDF in the package: check the translated text itself
             pdf_text_ = " ".join(p.get("translated_text") or "" for p in
                                  json.loads((handover / t["text_json_package_path"]).read_text()).get("pages") or [])
         else:
@@ -382,7 +547,8 @@ def cmd_stage(conn, args):
         folder, text_folder = dest_root / rel_folder, text_root / rel_folder
         # The site only serves the PDF; the text JSON (+ RAG) goes to the ledger's text folder for legalquery-ai.
         copies = [] if text_only else [(t["pdf_package_path"], folder / "document.pdf", t["pdf_sha256"])]
-        copies.append((t["text_json_package_path"], text_folder / "translation.json", t["text_json_sha256"]))
+        if t["text_json_package_path"]:  # empty for a PDF-only import (import-section-pdf)
+            copies.append((t["text_json_package_path"], text_folder / "translation.json", t["text_json_sha256"]))
         if t["rag_package_path"]:
             copies.append((t["rag_package_path"], text_folder / "document.rag.json", t["rag_sha256"]))
         for rel, dst, sha in copies:
@@ -400,7 +566,7 @@ def cmd_stage(conn, args):
                 tmp.unlink()
                 sys.exit(f"{dst}: copy does not match SHA-256")
             os.replace(tmp, dst)
-        if site_sha(t) != t["source_sha256"]:  # legalquery-ai accepts translation.json's older source sha with this
+        if site_sha(t) != t["source_sha256"] and t["text_json_package_path"]:  # legalquery-ai accepts translation.json's older source sha with this
             (text_folder / "edition.json").write_text(json.dumps(edition_info(t), indent=2) + "\n")
         with conn:
             reason = t["status_reason"] if t["status"] == "blocked" else None
@@ -491,9 +657,20 @@ def cmd_edition(conn, args):
         by_uuid.setdefault(a.get("record_id"), []).append(a)
     rows = pick(conn, ids_arg(args.ids))
     plan = []
+    fixed = None
+    if args.site_pdf:  # the site PDF named outright (e.g. a Bill's: no record UUID); text compared beforehand
+        target = (site / "content" / args.site_pdf).resolve()
+        if not target.is_file() or (site / "content") not in target.parents:
+            sys.exit(f"{args.site_pdf}: no such PDF under content/")
+        fixed = sha256_file(target)
+        if fixed not in site_files(site):
+            sys.exit(f"{args.site_pdf}: not one of the site's Act or Bill PDFs")
     for t in rows:
         if t["status"] != "unmatched":
             sys.exit(f"{t['translation_id']}: status {t['status']}; only unmatched translations get an edition")
+        if fixed:
+            plan.append((t, fixed))
+            continue
         acts = by_uuid.get(t["record_uuid"]) or []
         english = {f["sha256"] for a in acts for f in a.get("files", []) if f.get("language") == "en" and f.get("sha256")}
         if len(english) != 1:
@@ -544,6 +721,8 @@ def receipt_row(t, uuids_on_site: set, site_url: str) -> dict:
     page = ""
     if t["site_act_path"]:
         jur, _, slug = t["site_act_path"].partition("/acts/")
+        if t["site_act_path"].startswith("bills/"):  # a Bill's page is among the Central Acts (Url::bill)
+            jur, slug = "central", t["site_act_path"].split("/", 1)[1]
         page = f"{site_url.rstrip('/')}/acts/{jur}/{slug}"
     return {"key": t["key"], "translation_id": t["translation_id"], "version": t["version"],
             "language": t["language"], "title": t["title"], "jurisdiction": t["jurisdiction"],
@@ -635,6 +814,8 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("import"); s.add_argument("handover"); s.add_argument("--allow-unverified", action="store_true")
     s = sub.add_parser("import-text"); s.add_argument("project")
+    s = sub.add_parser("import-dir"); s.add_argument("project"); s.add_argument("--catalog", required=True)
+    s.add_argument("--archive", required=True, help="the archive the folder came from (its SHA-256 is recorded)")
     s = sub.add_parser("match"); s.add_argument("--site", required=True)
     s = sub.add_parser("stage"); s.add_argument("--site", required=True); s.add_argument("--ids", required=True)
     s.add_argument("--text", default=None, help="folder for translation.json / document.rag.json (default: <site>/translations, beside the PDF)")
@@ -646,6 +827,8 @@ def main(argv=None):
     s = sub.add_parser("reopen"); s.add_argument("--ids", required=True); s.add_argument("--note", required=True)
     s = sub.add_parser("edition"); s.add_argument("--site", required=True); s.add_argument("--ids", required=True)
     s.add_argument("--note", required=True)
+    s.add_argument("--site-pdf", help="content-relative path of the site PDF to attach to (else: by record UUID)")
+    s = sub.add_parser("import-section-pdf"); s.add_argument("project"); s.add_argument("--ids", required=True)
     s = sub.add_parser("unstage"); s.add_argument("--site", required=True); s.add_argument("--ids", required=True)
     s.add_argument("--text", default=None, help="default: <site>/translations")
     s.add_argument("--block", metavar="REASON", help="mark them blocked with this reason (else back to matched)")
@@ -656,7 +839,7 @@ def main(argv=None):
     s = sub.add_parser("show"); s.add_argument("id", type=int)
     args = p.parse_args(argv)
     conn = connect(Path(args.db))
-    {"import": cmd_import, "import-text": cmd_import_text, "match": cmd_match, "stage": cmd_stage, "unstage": cmd_unstage, "reopen": cmd_reopen, "edition": cmd_edition,
+    {"import": cmd_import, "import-text": cmd_import_text, "import-dir": cmd_import_dir, "import-section-pdf": cmd_import_section_pdf, "match": cmd_match, "stage": cmd_stage, "unstage": cmd_unstage, "reopen": cmd_reopen, "edition": cmd_edition,
      "live": cmd_live,
      "report": cmd_report, "receipt": cmd_receipt, "show": cmd_show}[args.cmd](conn, args)
 

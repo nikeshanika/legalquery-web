@@ -96,6 +96,68 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## History
 
+### 2026-12-07 — Accidental partial `export-web` into local `content/` (stopped) — not deployed
+- A scraper-project session ran `./dev.sh` with no argument (meant only to read its usage). That starts a full
+  `export-web`; it was stopped after ~2 minutes, before `index.json`, `files/`, `manifest.json` and `slugs.json` were
+  written (those still date from 2026-12-05). Act folders already re-exported from the current scraper DB (all
+  jurisdictions, e.g. central 597, west-bengal 541, assam 751 folders) were swapped in; one half-built folder
+  `content/maharashtra/acts/.environment-protection-act-1986.new` was removed. PostgreSQL load and serve did not run.
+- Until a complete `./dev.sh export` (or the owner's decision) do not rsync `content/` to live. `translations/` is
+  separate and not touched.
+
+### 2026-12-07 — The other 41 section-html translations: 40 staged as PDF (now 947 staged)
+- User: add the remaining section-html translations too. In the 2026-12-07 project, 41 besides the Bills: 24 manifests say
+  `complete_ai_draft_human_legal_review_pending`; 17 older manifests have no status, but each says all source legal text
+  translated and every unit `verified`. Every `translation.<lang>.pdf` matched its manifest SHA-256.
+- `import-section-pdf … --ids` → 41 imported (PDF only); `match` → 40 matched, 1 unmatched (3480, Marathi, Legislative
+  Assembly of Nagaland (Change in Representation) Act, 1968: made from the older edition of its PDF; not attached).
+  No other staged translation in the same Act and language. `stage` → 40 staged, SHA-256 ok.
+  bn 8, kn 9, mr 22, hi 1 (3451, Medical Termination of Pregnancy Act: no official Hindi PDF on the site).
+  Acts include Specific Relief, Consumer Protection, IT Act, Legal Services Authorities, Prevention of Corruption,
+  Environment (Protection), POCSO, POSH, Negotiable Instruments, RTI, MTP, and 15 short old Acts in Marathi.
+- Checks: `php tests/run.php` → 246 checks passed; `./dev.sh load` → 877 seen, 0 loaded, 0 deleted (PDF only, PostgreSQL
+  unchanged); local pages: Specific Relief Act and Consumer Protection Act bn, kn, mr AI; MTP Act bn, hi, kn, mr AI;
+  `/pdf?j=central&a=specific-relief-act-1963&v=kn-ai` → 200. Not on the live server. Committed 2026-12-07.
+
+### 2026-12-07 — AI translations on Bill pages: 30 translations of the three 2026 Bills (now 907 staged)
+- User asked whether the three Bills (Constitution (132nd Amendment), Delimitation (Second), Union Territories Laws
+  (Amendment) Second, all 2026) have translations: the owner's 2026-12-07 project has all 10 languages each (IDs
+  3421–3450, `section-html-v1` format, `translation.<lang>.pdf`), made from the owner's own copy of each Bill PDF, not the
+  site's `Bill-158/159/160-2026.pdf`. Text compared (owner's per-unit English vs `pdftotext` of the site PDF, 4-word
+  runs, letters and digits only): 99.4% / 99.7% / 99.2% found; the rest is extraction noise (margin notes, line numbers,
+  the Schedule table's column order); same page counts 12 / 10 / 26. User: "Yes, add them".
+- Site: `Content::bill()` adds `ai_files` (same `translations/<site PDF sha>/<lang>/vN/document.pdf` layout as Acts);
+  `ActPdf::billChoices` appends the AI choices (shared `aiChoices`, same no-AI-Hindi-beside-official-Hindi rule);
+  `/pdf?b=…&v=<lang>-ai` serves them with the AI notice (`FileController::aiNotice($lang, 'Bill')`). Tests: 2 added.
+- Ledger: `match` knows Bill PDFs (`content/bills/*/bill.json`); `import-section-pdf PROJECT --ids` (new) imports a
+  section-html translation as PDF only (its PDF SHA-256 checked against its manifest; no text JSON, so PostgreSQL is
+  unchanged); `edition --site-pdf <content path>` attaches translations to a named site PDF.
+- Checks: `import-section-pdf` → 30 imported; `edition --site-pdf` ×3 → 10 each; `match` → 30 matched; `stage` → 30
+  staged, PDF only, SHA-256 ok; `./dev.sh load` → 877 seen, 0 loaded, 0 deleted; `php tests/run.php` → 246 checks
+  passed; local Bill pages list bn, gu, hi, kn, ml, mr, or, pa, ta, te AI; `/pdf?b=delimitation-second-bill-2026&v=ta-ai`
+  → 200 with the Bill AI notice, `v=xx-ai` → 404. Not on the live server. Committed 2026-12-07.
+
+### 2026-12-07 — project_filtered archive: PDFs for the 300 text-only translations, 18 new (now 877 staged)
+- Owner's `project_filtered.tar.7z` (1.12 GB; `7zz t` → "Everything is Ok"; extracted to
+  `../project_filtered_2026-12-07/project`, no absolute or `..` paths). Folder renamed 2026-12-07 to `../IndiaCode_Translation_Handover_2026-12-07/` (user);
+  ledger `handovers` row 3 name and path updated with it (older event texts still say project_filtered_2026-12-07). It has `translations/` with `document.pdf` (2,700)
+  but no database or manifest. The 18.8 GB `…translation_handover_20261206….tar.7z` is still downloading (1.2%); not used.
+- `tools/translation-ledger/ledger.py import-dir PROJECT --catalog DB --archive FILE` (new): reads each
+  `translation.json` + `document.pdf` (PDF SHA-256 must equal its `translated_sha256`), jurisdiction / record UUID /
+  Act ID from the 2026-12-02 archive's `pdf_catalog` (read only). A key held as text only gets its PDF.
+  Result: 2,771 translation.json — 2,349 already in the ledger, 283 PDFs added to text-only ones, 36 with an updated
+  owner `document.rag.json` only (translation.json and PDF unchanged: taken, the old staged RAG removed after its
+  SHA-256 matched the ledger), 21 new, 11 not imported (source not in the catalog), 71 not imported (new
+  `section-html-v1` format: `translation.<lang>.pdf`, section HTML, mixed status; loader does not read it).
+- `match`: 319 matched (300 earlier text-only: bn 134, gu 75, mr 91; 19 new: gu 18, bn 1 — of these 2969 v1 left
+  matched, its v2 is staged); the same match blocked 629 more State drafts (newly exported State Acts), 24 unmatched.
+- `stage` → 318 staged with PDF, SHA-256 ok. Ledger: 877 staged (854 + 23 india_code_text_allowed), 1,747 blocked
+  State/UT, 40 blocked official Hindi, 24 unmatched, 1 matched. Site `translations/`: 877 `document.pdf`.
+- Checks: `./dev.sh load` → translations_seen 877, loaded 53, unchanged 824, without Act 0, chunks_written 3118;
+  `php tests/run.php` → 244 checks passed; lqai `pytest tests/test_translations.py` → 8 passed; local Act pages show the
+  new choices (Central Educational Institutions Act: bn, gu, hi, mr AI; Aadhaar Act and Major Port Authorities Act:
+  bn, gu, mr AI). Not on the live server. Committed 2026-12-07.
+
 ### 2026-12-05 — Act and Bill pages: a tab opens at the tab row, not at the top of the page (owner)
 - Owner: with the details table in the header, a click on a tab loaded the new page at the top, far above the tab.
   Tab links now end in `#tabs` and the tab row has `id="tabs"` (`partials/act-head.php`, `partials/bill-head.php`;
