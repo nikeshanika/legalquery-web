@@ -11,6 +11,7 @@ use LegalQueryWeb\Url;
 ?>
 <?= $view->partial('crumbs', ['crumbs' => [['Home', Url::home()]], 'current' => $title]) ?>
 <div class="page-head">
+  <p class="eyebrow">Policy</p>
   <h1><?= e($title) ?></h1>
 </div>
 <div class="policy">

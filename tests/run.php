@@ -711,7 +711,7 @@ $billRun = static function (string $uri, bool $gate = true) use ($bd): string {
 };
 $list = $billRun('/acts/central');
 check('central list: the live Bill first, as a Bill; not the moved one; no Bills menu', [strpos($list, "href=\"/acts/central/$live\"") < strpos($list, 'href="/acts/central/test-act-2026"'),
-    str_contains($list, '<td class="nowrap">Bill No. 7</td>'), str_contains($list, 'Bill, 2026</a> <span class="chip gold">Bill</span></td>'), str_contains($list, '22 clauses'), str_contains($list, $moved), str_contains($list, 'href="/bills"'),
+    str_contains($list, '<td class="nowrap">Bill No. <span class="no">7</span></td>'), str_contains($list, 'Bill, 2026</a> <span class="chip gold">Bill</span></td>'), str_contains($list, '22 clauses'), str_contains($list, $moved), str_contains($list, 'href="/bills"'),
     str_contains($list, '<option value="2026">2026 (2)</option>'), str_contains($list, 'of 2 Acts')],
     [true, true, true, true, false, false, true, true]);
 check('central list of 2026 and its search show the Bill', [str_contains($billRun('/acts/central/2026'), "href=\"/acts/central/$live\""), str_contains($billRun('/acts/central?search=second'), "href=\"/acts/central/$live\""),

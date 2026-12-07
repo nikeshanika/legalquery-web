@@ -13,7 +13,9 @@ use LegalQueryWeb\Url;
 ?>
 <?= $view->partial('crumbs', ['crumbs' => [['Home', Url::home()]], 'current' => 'Search']) ?>
 <div class="page-head">
+  <p class="eyebrow">Acts, Bills and sections</p>
   <h1>Search</h1>
+  <p>Search by Act title, Act number, year, or the heading of a section or clause.</p>
 </div>
 <form class="card search-form" action="/search" method="get" role="search">
   <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="Act title, Act number or section heading" aria-label="Search" autofocus>

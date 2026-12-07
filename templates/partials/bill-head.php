@@ -49,6 +49,7 @@ $rows = array_filter($rows, static fn(string $v): bool => $v !== '' && $v !== '0
 <?= $view->partial('crumbs', ['crumbs' => $crumbs, 'current' => $current]) ?>
 <header class="act-head">
   <div class="act-head-main">
+    <p class="eyebrow">Bill<?= ($bill['bill_number'] ?? '') !== '' ? ' · No. ' . e($bill['bill_number']) . ' of ' . e($bill['year']) : '' ?></p>
     <h1><?= e($bill['title']) ?></h1>
     <p class="act-from">From <?= e($view->config['site_name']) ?></p>
     <p class="act-intro"><b><?= e($bill['title']) ?></b><?= $number !== '' ? ' (Bill No. ' . e($number) . ')' : '' ?> is a Bill of the Parliament of India<?= ($bill['ministry'] ?? '') !== '' ? ', moved by the ' . e($bill['ministry']) : '' ?>.<?php if (($bill['act_title'] ?? '') !== ''): ?> Once it becomes law it will be cited as <i><?= e($bill['act_title']) ?></i>.<?php endif; ?><?php if ($nClauses): ?> It has <?= e(number_format($nClauses)) ?> <?= $nClauses === 1 ? 'clause' : 'clauses' ?>.<?php endif; ?></p>

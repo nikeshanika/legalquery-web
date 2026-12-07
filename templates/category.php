@@ -16,6 +16,7 @@ use LegalQueryWeb\Url;
 ?>
 <?= $view->partial('crumbs', ['crumbs' => [['Home', Url::home()]], 'current' => $heading]) ?>
 <div class="page-head">
+  <p class="eyebrow">Central Acts by category</p>
   <h1><?= e($heading) ?></h1>
   <p>Central Acts with <?= e(strtolower($heading)) ?> made under them. Open an Act to read its <?= e(strtolower($heading)) ?> and their official PDFs.</p>
 </div>

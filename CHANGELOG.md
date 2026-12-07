@@ -16,6 +16,9 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## Owner decisions
 
+- 2026-12-05 — Design "night" is the site's look (owner, from the owner's reference page): navy ground, glass boxes, gold
+  accents, Fraunces + Manrope from Google Fonts, links in the text colour (gold on hover). Replaces design "L" and
+  "Wikipedia's fonts and link style" (2026-11-28). Ground lighter than the reference's (owner, same day).
 - 2026-11-28 — Design can change freely; only Wikipedia's fonts (serif headings, sans body) and its link style (blue
   links, underline on hover) stay. Replaces the strict "W"/"L" look (no decoration) for new work (owner).
 - 2026-11-25 — Design "L" is the final look: design "W" with a navy header and footer, a gold rule and a gold laurel logo.
@@ -44,6 +47,9 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
 
 ## Pending
 
+- Design "night" (2026-12-05): the fonts come from Google Fonts (an outside request from every visitor's browser): put them
+  in `public/assets/fonts/` before going live if the owner wants nothing loaded from outside. Not seen in a browser yet:
+  PDF download page. README / docs still describe design "L".
 - Sitemap (2026-12-05): it still lists `/details` for every Act, also the 10,596 whose `/details` now 301s to the Act
   (no summary or history). Leaving them out needs a flag in `index.json` (scraper export + `docs/CONTENT.md`): reading
   every `act.json` in the sitemap runs out of memory (tried).
@@ -95,6 +101,55 @@ Read *Current state* and *Pending* first. Add an entry at the top of *History* a
   PDF thumbnails, State Acts when the scraper has them.
 
 ## History
+
+### 2026-12-05 — Home page: the same open hero (owner)
+
+- `home.php`: the boxed hero is now the Act list's hero: eyebrow, "Laws of India" large with "India" in shining gold, the
+  search and example searches in it, and the orbit on the right: one dot per category box below (Acts, Rules,
+  Notifications …; size = number of Acts; a click opens the category). The count boxes, recent Acts and categories follow as before.
+- Checks: `php tests/run.php` → 244 checks passed; seen in the browser on http://localhost:8800/ at 1280px and 375px.
+
+### 2026-12-05 — Every page's top like the Act list's hero (owner)
+
+- Eyebrow, large title, lede on every page (`.page-head`): States, years, search, categories, policy pages; an eyebrow
+  ("Central Act · No. 12 of 2025", "Bill · No. 160 of 2026") above the title of Act and Bill pages; the error page's kicker.
+- States and years pages: count tiles (`.hero-stats`, counting up) and the orbit: one dot per State / UT (size = Acts) and
+  one per decade (size = Acts; a click scrolls to the decade). New `templates/partials/orbit.php`; night.js now draws a
+  dot for every `[data-dot]` element (`data-dot-label` on hover). The States page's old `.stat-tiles` row is gone.
+- Checks: `php tests/run.php` → 244 checks passed. Seen in the browser on http://localhost:8800: `/states`,
+  `/acts/central/years`, an Act page, a Bill page, a search, `/privacy-policy`, `/rules`, a 404 page. Not seen: the PDF download page.
+
+### 2026-12-05 — Design "night" is now the site's design (owner)
+
+- The demo below is no longer a switch: `<html class="theme-night">` on every page; `theme-night.css` moved into `site.css`
+  as its second layer ("Design night", `?v=93`); `theme-night.js` → `public/assets/js/night.js`; config `theme`,
+  `SITE_THEME` and the 8801 server are gone. CLAUDE.md rule 5 rewritten.
+- Lighter ground (owner): `--ink` #060b1c → #121d3d, panels, header, footer and inputs lighter, brighter colour clouds.
+- Home count boxes (owner: change the animation behind "848"): solid glass with blur, so the sky no longer runs through
+  the numbers; a soft glow in each box's colour drifts inside, coloured top rule, numbers count up (`data-count` in `home.php`).
+- More from the reference: sort buttons on an Act list that fits one page (Act No. / Sections / A to Z), the pointer's
+  star trail, pointer spotlight and colours in turn on the link boxes (categories, States, years), glass rows in search results.
+- `act-list.php`: the hero, ribbon and `<span class="no">` are always there now; `tests/run.php` follows (Bill No. cell).
+- Checks: `php tests/run.php` → 244 checks passed; `node --check public/assets/js/night.js` OK. Seen in the browser on
+  http://localhost:8800: home, `/acts/central/2025` (sort buttons), an Act page, `/states`, `/acts/central/years`, a search.
+
+### 2026-12-05 — Dark theme demo "night" (not the live look; waiting for the owner)
+
+- From the owner's reference page (dark ground, glass header, gold accents, Act cards, "orbit" picture). Off by default:
+  config `'theme' => 'night'` or `SITE_THEME=night` turns it on; `.claude/launch.json` has a second server
+  `legalquery-web-night` on http://localhost:8801, so 8800 keeps the current design for comparing.
+- New: `public/assets/css/theme-night.css`, `public/assets/js/theme-night.js` (loaded by `layout.php` only with the theme;
+  `<html class="theme-night">`). `act-list.php`: with the theme only, a hero (counts, orbit), a year ribbon, and the table's
+  rows drawn as cards by CSS; without it the page's HTML is unchanged.
+- Fonts and links as in the reference (owner, 2026-12-05, for this theme; replaces "Wikipedia's fonts and link style" of
+  2026-11-28 there): Fraunces + Manrope + Noto Sans Devanagari from Google Fonts (`layout.php`, theme only), links in the
+  text colour, gold on hover; links inside running text keep a thin gold underline. Note: Google Fonts is an outside
+  request from every visitor's browser; the fonts can be put in `public/assets/fonts/` instead before going live.
+- Not taken from the reference: live sort buttons / filter-as-you-type (the list is paged by the server), pointer star trail.
+- If approved: move the CSS into `site.css` (rule 2), drop the switch, update CLAUDE.md rule 5.
+- Checks: `php tests/run.php` → all 244 checks passed; `php -l` on the three changed PHP files: no errors; seen in the browser on
+  8801: home, `/acts/central/2025` (desktop and 375px, no sideways scroll), an Act page with sections. Console: only the
+  known `/lib/icc-common.js` 404.
 
 ### 2026-12-05 — Act and Bill pages: a tab opens at the tab row, not at the top of the page (owner)
 - Owner: with the details table in the header, a click on a tab loaded the new page at the top, far above the tab.

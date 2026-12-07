@@ -56,6 +56,7 @@ $rows = array_filter([
 <?= $view->partial('crumbs', ['crumbs' => $crumbs, 'current' => $current]) ?>
 <header class="act-head">
   <div class="act-head-main">
+    <p class="eyebrow"><?= e(($act['jurisdiction'] === Jurisdiction::DEFAULT ? 'Central Act' : 'Act of ' . Jurisdiction::detail($act['jurisdiction'])) . ($number !== '' ? ' · No. ' . $number : '')) ?></p>
     <h1><?= e($act['title']) ?></h1>
     <p class="act-from">From <?= e($view->config['site_name']) ?></p>
     <p class="act-intro"><b><?= e($act['title']) ?></b><?= $number !== '' ? ' (Act No. ' . e($number) . ')' : '' ?> is <?= e($kind) ?><?= $act['enactment_date'] !== '' ? ', enacted on ' . e(format_date($act['enactment_date'])) : '' ?><?= $ministry !== '' ? ' and administered by the ' . e($ministry) : '' ?>.<?php if ($counts !== []): ?> It has <?= e(implode(' and ', $counts)) ?>.<?php endif; ?></p>
